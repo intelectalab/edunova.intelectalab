@@ -91,7 +91,7 @@ export function AutorizacionesApp({ api, color }: { api: Cliente; color: string 
           <Text style={{ color: colores.texto }}>{d.nombre} · {d.tipo_nombre} (versión {d.version})</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Boton titulo="Leer" borde color={color} alPulsar={() => ejecutar(async () => { await Linking.openURL((await api.pedir<{ url: string }>(`/familia/documentos/${d.id}/archivo`)).url); })} /></View>
-            {d.requiere_lectura && <View style={{ flex: 1 }}>{d.leido_at ? <Text style={{ color: '#15803d', paddingVertical: 14, textAlign: 'center' }}>Lectura confirmada</Text> : <Boton titulo="Leí y acepto" color={color} cargando={enviando} alPulsar={() => ejecutar(async () => { await api.pedir(`/familia/documentos/${d.id}/lectura`, { metodo: 'POST' }); cargar(); })} />}</View>}
+            {d.requiere_lectura && <View style={{ flex: 1 }}>{d.leido_at ? <Text style={{ color: '#2e7d32', paddingVertical: 14, textAlign: 'center' }}>Lectura confirmada</Text> : <Boton titulo="Leí y acepto" color={color} cargando={enviando} alPulsar={() => ejecutar(async () => { await api.pedir(`/familia/documentos/${d.id}/lectura`, { metodo: 'POST' }); cargar(); })} />}</View>}
           </View>
         </View>
       ))}

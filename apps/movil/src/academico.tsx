@@ -71,7 +71,7 @@ export function AsistenciaApp({ api, color }: { api: Cliente; color: string }) {
       {alumnos?.map((a) => (
         <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.nombre}: ${a.estado}`} onPress={() => marcar(a.id)} style={estilos.fila}>
           <Text style={{ flex: 1, color: colores.texto }}>{a.nombre}</Text>
-          <Text style={{ fontWeight: '700', color: a.estado === 'P' ? '#15803d' : a.estado === 'T' ? '#b45309' : colores.error }}>{a.estado}</Text>
+          <Text style={{ fontWeight: '700', color: a.estado === 'P' ? '#2e7d32' : a.estado === 'T' ? '#b78103' : colores.error }}>{a.estado}</Text>
         </Pressable>
       ))}
       <Boton titulo="Guardar asistencia" color={color} cargando={enviando} alPulsar={guardar} />
@@ -89,8 +89,8 @@ export function EstadoConexion({ color }: { color: string }) {
   const red = useEstadoCola();
   if (red.enLinea && !red.pendientes && !red.errores.length && !red.mensaje) return null;
   return (
-    <View style={[estilos.tarjeta, { borderLeftWidth: 4, borderLeftColor: red.enLinea ? '#15803d' : '#b45309' }]} accessibilityLiveRegion="polite">
-      <Text style={{ fontWeight: '700', color: red.enLinea ? '#15803d' : '#b45309' }}>
+    <View style={[estilos.tarjeta, { borderLeftWidth: 4, borderLeftColor: red.enLinea ? '#2e7d32' : '#b78103' }]} accessibilityLiveRegion="polite">
+      <Text style={{ fontWeight: '700', color: red.enLinea ? '#2e7d32' : '#b78103' }}>
         {red.enLinea ? '● En línea' : '● Sin conexión'}{red.pendientes ? ` · ${red.pendientes} por enviar` : ''}{red.sincronizando ? ' · enviando…' : ''}
       </Text>
       {!red.enLinea && <Text style={estilos.subtitulo}>Lo que registres se guarda cifrado en el teléfono y se envía solo al volver la señal.</Text>}
@@ -151,7 +151,7 @@ export function PuertaQrApp({ api, color }: { api: Cliente; color: string }) {
       {/* EDUN-186 · Sin carné: se registra con el DNI (o carné de extranjería) del alumno. */}
       <Campo etiqueta="¿Olvidó el carné? DNI del alumno" value={dni} onChangeText={(t) => setDni(t.replace(/\s/g, '').toUpperCase())} keyboardType="default" autoCapitalize="characters" maxLength={12} />
       <Boton titulo="Registrar con DNI" borde color={color} deshabilitado={!/^(\d{8}|[A-Z0-9]{9,12})$/.test(dni)} alPulsar={async () => { await leer(dni); setDni(''); }} />
-      {resultado && <Text style={{ fontSize: 16, fontWeight: '600', color: resultado.guardado ? colores.suave : resultado.tarde ? '#b45309' : '#15803d' }}>{resultado.guardado ? '' : resultado.tarde ? 'Tardanza: ' : 'Puntual: '}{resultado.texto}</Text>}
+      {resultado && <Text style={{ fontSize: 16, fontWeight: '600', color: resultado.guardado ? colores.suave : resultado.tarde ? '#b78103' : '#2e7d32' }}>{resultado.guardado ? '' : resultado.tarde ? 'Tardanza: ' : 'Puntual: '}{resultado.texto}</Text>}
     </View>
   );
 }

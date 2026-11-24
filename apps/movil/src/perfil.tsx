@@ -14,14 +14,14 @@ import { BotonGrande, Cabecera, Hoja, Pantalla, Segmentos, TituloHoja } from './
  */
 export function PerfilPantalla() {
   const { api, estado, colegio, grupo, grupos, cambiarGrupo, biometria, alBiometria, alCambiarColegio, alSalir } = useApp();
-  const { acc, cambiar, c, t } = useTema();
+  const { acc, cambiar, c, f } = useTema();
   const envio = useEnvio();
   const [ok, setOk] = useState<string | null>(null);
   const u = estado.usuario;
 
   const fila = (texto: string, control: ReactNode) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
-      <Text style={{ flex: 1, color: c.texto, fontSize: t(16) }}>{texto}</Text>
+      <Text style={{ flex: 1, color: c.texto, ...f(16) }}>{texto}</Text>
       {control}
     </View>
   );
@@ -33,9 +33,9 @@ export function PerfilPantalla() {
           <Ionicons name="person" size={28} color={c.sobreAcento} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: c.texto, fontSize: t(18), fontWeight: '700' }}>{u.nombres} {u.apellidos}</Text>
-          {u.email && <Text style={{ color: c.suave, fontSize: t(14) }}>{u.email}</Text>}
-          <Text style={{ color: c.suave, fontSize: t(14) }}>{colegio.nombre}</Text>
+          <Text style={{ color: c.texto, ...f(18, '700') }}>{u.nombres} {u.apellidos}</Text>
+          {u.email && <Text style={{ color: c.suave, ...f(14) }}>{u.email}</Text>}
+          <Text style={{ color: c.suave, ...f(14) }}>{colegio.nombre}</Text>
         </View>
       </Hoja>
 
@@ -48,7 +48,7 @@ export function PerfilPantalla() {
 
       <Hoja>
         <TituloHoja icono="text" titulo="Lectura" />
-        <Text style={{ color: c.suave, fontSize: t(14) }}>Tamaño de letra</Text>
+        <Text style={{ color: c.suave, ...f(14) }}>Tamaño de letra</Text>
         <Segmentos opciones={[{ valor: '1', texto: 'Normal' }, { valor: '1.25', texto: 'Grande' }, { valor: '1.5', texto: 'Muy grande' }]}
           valor={String(acc.escala)} alCambiar={(v) => cambiar({ ...acc, escala: Number(v) as 1 | 1.25 | 1.5 })} />
         {fila('Alto contraste', <Switch accessibilityLabel="Alto contraste" value={acc.contraste} trackColor={{ true: c.acento }} onValueChange={(v) => cambiar({ ...acc, contraste: v })} />)}
@@ -62,7 +62,7 @@ export function PerfilPantalla() {
             const r = await api.pedir<{ enviados: number }>('/notificaciones/prueba', { metodo: 'POST' });
             setOk(r.enviados ? 'Enviada. Debería llegarte en unos segundos.' : 'No se envió: revisa que los comunicados estén activados y que diste permiso de notificaciones.');
           })} />
-        {ok && <Text style={{ color: c.suave, fontSize: t(14) }}>{ok}</Text>}
+        {ok && <Text style={{ color: c.suave, ...f(14) }}>{ok}</Text>}
         <MensajeError>{envio.error}</MensajeError>
       </Hoja>
 
@@ -70,14 +70,14 @@ export function PerfilPantalla() {
         <TituloHoja icono="lock-closed-outline" titulo="Seguridad" />
         {biometria.disponible
           ? fila('Entrar con huella o rostro', <Switch accessibilityLabel="Entrar con huella o rostro" value={biometria.activa} trackColor={{ true: c.acento }} onValueChange={alBiometria} />)
-          : <Text style={{ color: c.suave, fontSize: t(14) }}>Este teléfono no tiene huella ni reconocimiento facial configurado.</Text>}
+          : <Text style={{ color: c.suave, ...f(14) }}>Este teléfono no tiene huella ni reconocimiento facial configurado.</Text>}
       </Hoja>
 
       {estado.colegios.length > 1 && (
         <Pressable accessibilityRole="button" onPress={alCambiarColegio}>
           <Hoja estilo={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Ionicons name="school-outline" size={22} color={c.acento} />
-            <Text style={{ flex: 1, color: c.texto, fontSize: t(16), fontWeight: '600' }}>Cambiar de colegio</Text>
+            <Text style={{ flex: 1, color: c.texto, ...f(16, '600') }}>Cambiar de colegio</Text>
             <Ionicons name="chevron-forward" size={20} color={c.suave} />
           </Hoja>
         </Pressable>

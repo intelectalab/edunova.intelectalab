@@ -76,9 +76,9 @@ const SERVICIOS: { clave: ClaveServicio; titulo: string; icono: string; modulo: 
   { clave: 'biblioteca', titulo: 'Biblioteca', icono: 'library-outline', modulo: 'BIB' },
 ];
 
-/** Servicios del colegio que se muestran a la familia (solo los módulos encendidos). */
-export function serviciosFamilia(modulos: string[] | undefined): { clave: ClaveServicio; titulo: string; icono: string }[] {
-  return SERVICIOS.filter((s) => !modulos || modulos.includes(s.modulo)).map(({ clave, titulo, icono }) => ({ clave, titulo, icono }));
+/** Servicios del colegio que se muestran a la familia: módulos encendidos y no ocultados en «Vista de la app». */
+export function serviciosFamilia(modulos: string[] | undefined, ocultos: string[] = []): { clave: ClaveServicio; titulo: string; icono: string }[] {
+  return SERVICIOS.filter((s) => (!modulos || modulos.includes(s.modulo)) && !ocultos.includes(s.clave)).map(({ clave, titulo, icono }) => ({ clave, titulo, icono }));
 }
 
 export function tituloServicio(clave: ClaveServicio): string {

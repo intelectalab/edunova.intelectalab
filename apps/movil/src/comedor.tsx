@@ -28,7 +28,7 @@ export function PaseComedorApp({ api, color }: { api: Cliente; color: string }) 
     }
     setTimeout(() => setUltimo(null), 2500);
   };
-  const colorResultado = !resultado ? colores.texto : !resultado.ok ? colores.error : resultado.dieta_especial ? '#b45309' : '#15803d';
+  const colorResultado = !resultado ? colores.texto : !resultado.ok ? colores.error : resultado.dieta_especial ? '#b78103' : '#2e7d32';
   return (
     <View style={estilos.tarjeta}>
       <Text style={estilos.etiqueta}>Pase de comedor</Text>

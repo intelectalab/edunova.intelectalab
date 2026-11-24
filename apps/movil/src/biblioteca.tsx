@@ -30,7 +30,7 @@ export function BibliotecaApp({ api, color }: { api: Cliente; color: string }) {
   return (
     <View style={estilos.tarjeta}>
       <Text style={estilos.etiqueta}>Biblioteca</Text>
-      {mia.prestamos.map((p) => <Text key={p.id} style={[estilos.subtitulo, p.vencido && { color: '#b91c1c' }]}>{p.titulo} · {p.alumno} · devolver el {dm(p.vence)}{p.vencido ? ' (vencido)' : ''}</Text>)}
+      {mia.prestamos.map((p) => <Text key={p.id} style={[estilos.subtitulo, p.vencido && { color: '#c5221f' }]}>{p.titulo} · {p.alumno} · devolver el {dm(p.vence)}{p.vencido ? ' (vencido)' : ''}</Text>)}
       {mia.reservas.map((r) => <Text key={r.id} style={estilos.subtitulo}>Reserva: {r.titulo} · {r.estado === 'disponible' ? 'lista para recoger' : 'en espera'}</Text>)}
       {mia.digitales.map((d) => <Boton key={d.id} titulo={`Seguir leyendo: ${d.titulo}`} borde color={color} alPulsar={() => ejecutar(async () => { await Linking.openURL((await api.pedir<{ url: string }>(`/biblioteca/digitales/${d.id}/lectura`, { metodo: 'POST' })).url); })} />)}
       <Campo etiqueta="Buscar un libro" value={buscar} onChangeText={setBuscar} returnKeyType="search" onSubmitEditing={() => ejecutar(async () => setLibros((await api.pedir<{ data: Libro[] }>(`/biblioteca/catalogo?buscar=${encodeURIComponent(buscar.trim())}`)).data.slice(0, 8)))} />

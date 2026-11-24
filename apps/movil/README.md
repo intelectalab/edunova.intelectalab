@@ -30,6 +30,19 @@ Pestañas inferiores con React Navigation (`navegacion.tsx`); la regla de qué v
   avisos por tipo, huella o rostro, cambiar de colegio y cerrar sesión.
 - Un aviso push abre su pestaña según su `pantalla` (`pestanaDeAviso`).
 
+## Imagen de la plataforma y vista de la app
+
+- **Colores y tipografías de la plataforma:** `tokens.ts` copia `packages/tokens/tokens.json` (una prueba
+  verifica que no se desalineen): fondo, textos, líneas y estados son los de la web; el acento es el color del
+  colegio (o el azul de la plataforma). Lexend para títulos y Source Sans 3 para textos, cargadas en `App.tsx`
+  con `@expo-google-fonts` (`familia()` elige el peso; en Android cada peso es una familia).
+- **Lo que cambia en la web llega a la app:** al volver al frente (o deslizando hacia abajo) la app vuelve a
+  leer `/auth/yo` (roles, módulos, color, logo) y `GET /app/vista`, y recarga los datos de la familia.
+- **Vista de la app** (web: Configuración → Vista de la app): mensaje de bienvenida en la cabecera, orden y
+  visibilidad de las tarjetas del inicio de la familia, servicios visibles y un banner de anuncios con imagen,
+  enlace y fechas (`BannerAnuncio`, también en el inicio de los demás roles). Se guarda en
+  `instituciones.configuracion.app` (`VistaApp` en la API).
+
 ## Desarrollo
 
 Está fuera del workspace de pnpm (React Native necesita `node_modules` sin enlaces).

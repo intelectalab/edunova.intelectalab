@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
+import { useFonts } from 'expo-font';
+import { Lexend_600SemiBold } from '@expo-google-fonts/lexend/600SemiBold';
+import { Lexend_700Bold } from '@expo-google-fonts/lexend/700Bold';
+import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
+import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
+import { SourceSans3_700Bold } from '@expo-google-fonts/source-sans-3/700Bold';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { borrarDatosLocales } from './colaDispositivo';
@@ -28,6 +34,9 @@ export default function App() {
   const [estado, setEstado] = useState<EstadoSesion | null>(null);
   const [biometria, setBiometria] = useState({ disponible: false, activa: false });
   const [destino, setDestino] = useState<Destino>({ pantalla: 'inicio' });
+  const [refresco, setRefresco] = useState(0);
+  // Tipografías de la plataforma (las mismas de la web). Si fallan, la app sigue con la del sistema.
+  const [fuentesListas, errorFuentes] = useFonts({ Lexend_600SemiBold, Lexend_700Bold, SourceSans3_400Regular, SourceSans3_600SemiBold, SourceSans3_700Bold });
 
   const aplicar = useCallback(async (e: EstadoSesion) => {
     setEstado(e);
@@ -68,6 +77,28 @@ export default function App() {
     })();
   }, [api, aplicar]);
 
+  // Lo que el colegio cambie en la web (color, logo, módulos, roles, vista de la app) llega al volver al frente.
+  const refrescar = useCallback(async () => {
+    if (!sesion.current.token) return;
+    try {
+      const e = await api.pedir<EstadoSesion>('/auth/yo');
+      if (e.colegio_activo) setEstado(e);
+    } catch (err) {
+      if (err instanceof ErrorApi && err.estado === 401) await salir();
+    }
+    setRefresco((r) => r + 1);
+  }, [api, salir]);
+
+  useEffect(() => {
+    if (fase !== 'inicio') return;
+    let previo = AppState.currentState;
+    const sub = AppState.addEventListener('change', (nuevo) => {
+      if (previo.match(/inactive|background/) && nuevo === 'active') void refrescar();
+      previo = nuevo;
+    });
+    return () => sub.remove();
+  }, [fase, refrescar]);
+
   // Tocar un aviso abre la pantalla relacionada (también si la app estaba cerrada).
   useEffect(() => {
     const abrir = (r: Notifications.NotificationResponse | null) => {
@@ -79,6 +110,8 @@ export default function App() {
   }, []);
 
   const color = colorDeMarca(estado?.colegio_activo?.marca?.color_primario);
+
+  if (!fuentesListas && !errorFuentes) return <View style={estilos.pantalla}><ActivityIndicator style={{ marginTop: 120 }} color={color} size="large" /></View>;
 
   return (
     <View style={estilos.pantalla}>
@@ -114,6 +147,8 @@ export default function App() {
           estado={estado}
           api={api}
           destino={destino}
+          refresco={refresco}
+          alRefrescar={() => void refrescar()}
           biometria={biometria}
           alBiometria={async (activa) => {
             if (activa && !(await dispositivo.confirmarConBiometria())) return;

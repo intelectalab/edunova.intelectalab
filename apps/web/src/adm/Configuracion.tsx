@@ -3,6 +3,7 @@ import { puede, useSesion } from '../sesion/contexto';
 import { Aviso, Campo, Pestanas, Titulo } from '../panel/ui';
 import { useAccion, useCarga, useImagenApi } from '../panel/utilidades';
 import { AnioEscolar } from './AnioEscolar';
+import { EditorVistaApp } from './VistaApp';
 
 type Servicio = { nivel: string; codigo_modular: string; anexo?: string };
 type Datos = Record<string, string | null> & {
@@ -211,7 +212,7 @@ function Imagen({ datos, editable, alGuardar }: { datos: Datos; editable: boolea
       </div>
       <div className="tarjeta">
         <h2>Color del colegio</h2>
-        <p className="ayuda">Se usa en botones y acentos de la web y la app.</p>
+        <p className="ayuda">Se usa en botones y acentos de la web y la app (la app lo toma al volver a abrirse).</p>
         <div className="color-fila">
           <input type="color" aria-label="Color del colegio" value={color} disabled={!editable} onChange={(e) => setColor(e.target.value)} />
           <code>{color}</code>
@@ -235,7 +236,7 @@ function Imagen({ datos, editable, alGuardar }: { datos: Datos; editable: boolea
   );
 }
 
-type Seccion = 'datos' | 'niveles' | 'anio' | 'imagen';
+type Seccion = 'datos' | 'niveles' | 'anio' | 'imagen' | 'app';
 
 /** EDUN-43 / EDUN-44 · ADM-01 y ADM-02: configuración del colegio. */
 export function Configuracion() {
@@ -250,7 +251,7 @@ export function Configuracion() {
       <Titulo
         migas={`${colegio.nombre} · Institución · Configuración`}
         titulo="Configuración del colegio"
-        descripcion="Datos legales, niveles con su código modular, año escolar e imagen del colegio."
+        descripcion="Datos legales, niveles con su código modular, año escolar, imagen del colegio y vista de la app."
       />
       <Pestanas<Seccion>
         opciones={[
@@ -258,6 +259,7 @@ export function Configuracion() {
           ['niveles', 'Niveles y códigos modulares'],
           ['anio', 'Año escolar y periodos'],
           ['imagen', 'Imagen en la app'],
+          ['app', 'Vista de la app'],
         ]}
         actual={seccion}
         alCambiar={setSeccion}
@@ -267,6 +269,7 @@ export function Configuracion() {
       {datos && seccion === 'niveles' && <Niveles key={JSON.stringify(datos.servicios)} datos={datos} editable={editable} alGuardar={setDatos} />}
       {seccion === 'anio' && <AnioEscolar editable={editable} />}
       {datos && seccion === 'imagen' && <Imagen datos={datos} editable={editable} alGuardar={setDatos} />}
+      {seccion === 'app' && <EditorVistaApp editable={editable} />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Cliente, Colegio, EstadoSesion } from './api';
 import { hijoElegido, type HijoResumen, type ResumenFamilia } from './inicioFamiliaLogica';
 import type { Grupo } from './navegacionLogica';
+import type { VistaAppDatos } from './vistaLogica';
 
 // S36 · Lo que comparten todas las pantallas de la app (sesión, colegio, color y acciones del perfil).
 
@@ -15,6 +16,11 @@ export type ContextoApp = {
   grupos: Grupo[];
   cambiarGrupo: (g: Grupo) => void;
   aviso: string | null;
+  /** Vista elegida por el colegio en la web (null mientras carga o si no se pudo leer). */
+  vista: VistaAppDatos | null;
+  /** Sube cada vez que la app vuelve al frente o se recarga: las pantallas vuelven a pedir sus datos. */
+  refresco: number;
+  refrescar: () => void;
   biometria: { disponible: boolean; activa: boolean };
   alBiometria: (v: boolean) => void;
   alCambiarColegio: () => void;
@@ -48,7 +54,7 @@ type ContextoFamilia = {
 
 const Familia = createContext<ContextoFamilia>({ resumen: null, hijo: null, error: null, cargando: false, elegir: () => undefined, recargar: async () => undefined });
 
-export function FamiliaProvider({ api, children }: { api: Cliente; children: ReactNode }) {
+export function FamiliaProvider({ api, refresco, children }: { api: Cliente; refresco: number; children: ReactNode }) {
   const [resumen, setResumen] = useState<ResumenFamilia | null>(null);
   const [elegido, setElegido] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +74,10 @@ export function FamiliaProvider({ api, children }: { api: Cliente; children: Rea
 
   useEffect(() => {
     AsyncStorage.getItem(CLAVE_HIJO).then((v) => v && setElegido(Number(v))).catch(() => undefined);
+  }, []);
+  useEffect(() => {
     void recargar();
-  }, [recargar]);
+  }, [recargar, refresco]);
 
   const valor = useMemo<ContextoFamilia>(() => ({
     resumen,

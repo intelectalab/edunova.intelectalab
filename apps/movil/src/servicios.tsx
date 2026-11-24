@@ -31,7 +31,7 @@ export function MovilidadFamiliaApp({ api, color }: { api: Cliente; color: strin
           <Text style={estilos.subtitulo}>Paradero {h.paradero}{h.hora_estimada ? ` · ${h.hora_estimada}` : ''}</Text>
           {h.en_vivo ? (
             <>
-              <Text style={{ color: '#15803d', fontWeight: '600' }}>En camino{h.en_vivo.distancia_m !== null ? `: a ${distanciaLegible(h.en_vivo.distancia_m)}` : ''}{h.en_vivo.llegada_min !== null ? `, llega en unos ${h.en_vivo.llegada_min} min` : ''}</Text>
+              <Text style={{ color: '#2e7d32', fontWeight: '600' }}>En camino{h.en_vivo.distancia_m !== null ? `: a ${distanciaLegible(h.en_vivo.distancia_m)}` : ''}{h.en_vivo.llegada_min !== null ? `, llega en unos ${h.en_vivo.llegada_min} min` : ''}</Text>
               <Boton titulo="Ver en el mapa" borde color={color} alPulsar={() => void Linking.openURL(h.en_vivo!.mapa_url)} />
             </>
           ) : <Text style={estilos.subtitulo}>{h.recorrido?.estado === 'finalizado' ? 'El recorrido de hoy terminó.' : 'Todavía no inicia el recorrido.'}</Text>}

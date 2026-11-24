@@ -9,8 +9,8 @@ type Hijo = { id: number; nombre: string };
 
 const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const ESTADO: Record<Justificacion['estado'], { texto: string; color: string }> = {
-  pendiente: { texto: 'En revisión del tutor', color: '#b45309' },
-  aceptada: { texto: 'Aceptada', color: '#15803d' },
+  pendiente: { texto: 'En revisión del tutor', color: '#b78103' },
+  aceptada: { texto: 'Aceptada', color: '#2e7d32' },
   rechazada: { texto: 'Rechazada', color: colores.error },
 };
 

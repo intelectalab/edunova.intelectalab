@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { crearCliente, ErrorApi, mensajeDe, siguientePaso, type EstadoSesion } from './api';
 import { destinoDeAviso } from './destinos';
-import { colorDeMarca, iniciales, textoSobre, VERDE_EDUNOVA } from './marca';
+import { colorDeMarca, iniciales, textoSobre, COLOR_PLATAFORMA } from './marca';
 
 const estado = (cambios: Partial<EstadoSesion>): EstadoSesion => ({
   usuario: { id: 1, nombres: 'Ana', apellidos: 'Pérez', email: null },
@@ -50,8 +50,8 @@ describe('cliente de la API (EDUN-195)', () => {
 describe('imagen del colegio (EDUN-200)', () => {
   it('usa el color del colegio o el de Edunova', () => {
     expect(colorDeMarca('#1D4ED8')).toBe('#1d4ed8');
-    expect(colorDeMarca(null)).toBe(VERDE_EDUNOVA);
-    expect(colorDeMarca('azul')).toBe(VERDE_EDUNOVA);
+    expect(colorDeMarca(null)).toBe(COLOR_PLATAFORMA);
+    expect(colorDeMarca('azul')).toBe(COLOR_PLATAFORMA);
   });
 
   it('elige el texto que más contrasta', () => {

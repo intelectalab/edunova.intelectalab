@@ -878,3 +878,243 @@
 .insignia-gris { background: #e5e7eb; color: #374151; }
 .lista-simple { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lista-simple > li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Vista de la app: editor con vista previa en un teléfono */
+.vista-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.vista-app-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vista-app-previa {
+  position: sticky;
+  top: 16px;
+}
+
+.lista-orden {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-orden li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--en-linea);
+}
+
+.lista-orden li:last-child {
+  border-bottom: 0;
+}
+
+.lista-orden li.apagada strong {
+  color: var(--en-texto2);
+}
+
+.lista-orden .casilla span {
+  display: flex;
+  flex-direction: column;
+}
+
+.lista-orden small {
+  color: var(--en-texto2);
+}
+
+.lista-orden-botones {
+  display: flex;
+  gap: 6px;
+}
+
+.telefono {
+  width: 320px;
+  height: 620px;
+  border: 10px solid #1f2937;
+  border-radius: 36px;
+  background: var(--en-fondo);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--en-sombra-2, 0 10px 15px -3px rgba(39, 73, 111, 0.1));
+  font-size: 13px;
+}
+
+.tel-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 12px 10px;
+  background: #fff;
+  border-bottom: 1px solid var(--en-linea);
+}
+
+.tel-cabecera div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tel-cabecera small {
+  color: var(--en-texto2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tel-logo {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--en-primario);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.tel-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.tel-cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tel-tarjeta {
+  background: #fff;
+  border: 1px solid var(--en-linea);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tel-tarjeta small {
+  color: var(--en-texto2);
+}
+
+.tel-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tel-monto {
+  color: var(--en-primario);
+  font-size: 16px;
+}
+
+.tel-ambar {
+  color: var(--en-ambar, #b78103);
+  font-weight: 700;
+}
+
+.tel-boton {
+  background: var(--en-primario);
+  color: #fff;
+  text-align: center;
+  border-radius: 8px;
+  padding: 7px;
+  font-weight: 700;
+}
+
+.tel-insignia {
+  background: var(--en-lima-suave, #eaf6ed);
+  color: var(--en-lima-tinta, #2e7d32);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 700;
+}
+
+.tel-insignia.tel-rojo {
+  background: var(--en-rojo-suave, #fde8e8);
+  color: var(--en-rojo, #c5221f);
+}
+
+.tel-banner {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--en-primario);
+  color: #fff;
+}
+
+.tel-banner img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  display: block;
+}
+
+.tel-banner div {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tel-enlace {
+  font-weight: 700;
+}
+
+.tel-servicios {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tel-servicios span {
+  background: #fff;
+  border: 1px solid var(--en-linea);
+  border-radius: 10px;
+  padding: 10px 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tel-pestanas {
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 0 12px;
+  background: #fff;
+  border-top: 1px solid var(--en-linea);
+  font-size: 10px;
+  color: var(--en-texto2);
+}
+
+.tel-pestanas .activa {
+  color: var(--en-primario);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .vista-app {
+    grid-template-columns: 1fr;
+  }
+
+  .vista-app-previa {
+    position: static;
+  }
+}

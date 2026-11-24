@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { VERDE_EDUNOVA } from './marca';
+import { COLOR_PLATAFORMA } from './marca';
+import { familia, TOKENS } from './tokens';
 
-export const colores = { fondo: '#f5f7f6', texto: '#111827', suave: '#6b7280', borde: '#d1d5db', error: '#b91c1c', blanco: '#ffffff' };
+export const colores = { fondo: TOKENS.fondo, texto: TOKENS.texto, suave: TOKENS.texto2, borde: TOKENS.linea2, error: TOKENS.rojo, blanco: '#ffffff' };
 
-export function Boton({ titulo, alPulsar, color = VERDE_EDUNOVA, borde, cargando, deshabilitado }: {
+export function Boton({ titulo, alPulsar, color = COLOR_PLATAFORMA, borde, cargando, deshabilitado }: {
   titulo: string; alPulsar: () => void; color?: string; borde?: boolean; cargando?: boolean; deshabilitado?: boolean;
 }) {
   return (
@@ -40,13 +41,13 @@ export function Tarjeta({ children }: { children: ReactNode }) {
 export const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { padding: 20, gap: 14 },
-  titulo: { fontSize: 24, fontWeight: '700', color: colores.texto },
-  subtitulo: { fontSize: 15, color: colores.suave, lineHeight: 21 },
-  etiqueta: { fontSize: 14, fontWeight: '600', color: colores.texto, marginBottom: 6 },
-  campo: { borderWidth: 1, borderColor: colores.borde, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, backgroundColor: colores.blanco, color: colores.texto },
+  titulo: { fontSize: 24, fontFamily: familia(24, '700'), color: colores.texto },
+  subtitulo: { fontSize: 15, fontFamily: familia(15), color: colores.suave, lineHeight: 21 },
+  etiqueta: { fontSize: 14, fontFamily: familia(14, '600'), color: colores.texto, marginBottom: 6 },
+  campo: { borderWidth: 1, borderColor: colores.borde, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: familia(16), backgroundColor: colores.blanco, color: colores.texto },
   boton: { borderRadius: 10, paddingVertical: 14, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
-  botonTexto: { fontSize: 16, fontWeight: '700' },
-  error: { color: colores.error, fontSize: 14, marginVertical: 6 },
-  tarjeta: { backgroundColor: colores.blanco, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e5e7eb', gap: 10 },
+  botonTexto: { fontSize: 16, fontFamily: familia(16, '700') },
+  error: { color: colores.error, fontSize: 14, fontFamily: familia(14), marginVertical: 6 },
+  tarjeta: { backgroundColor: colores.blanco, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: TOKENS.linea, gap: 10 },
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, gap: 12 },
 });

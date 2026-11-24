@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import type { Cliente, Colegio, EstadoSesion } from './api';
 import { colorDeMarca, iniciales, textoSobre } from './marca';
 import { Boton, Campo, colores, estilos, MensajeError, Tarjeta } from './ui';
+import { useTema } from './tema';
 
 type Accion = (fn: () => Promise<void>) => Promise<void>;
 
@@ -73,14 +74,17 @@ export function Aviso({ titulo, texto, alSalir }: { titulo: string; texto: strin
   );
 }
 
-export function Escudo({ colegio, api, tamano = 44 }: { colegio: Colegio; api: Cliente; tamano?: number }) {
-  const color = colorDeMarca(colegio.marca?.color_primario);
+/** Logo del colegio (o sus iniciales). `marca` y `version` permiten mostrar al instante un logo o color nuevo de la web. */
+export function Escudo({ colegio, api, tamano = 44, marca, version = 0 }: { colegio: Colegio; api: Cliente; tamano?: number; marca?: { color_primario: string | null; tiene_logo: boolean }; version?: number }) {
+  const m = marca ?? colegio.marca;
+  const color = colorDeMarca(m?.color_primario);
   const [falla, setFalla] = useState(false);
-  if (colegio.marca?.tiene_logo && !falla) {
+  useEffect(() => setFalla(false), [version]);
+  if (m?.tiene_logo && !falla) {
     return (
       <Image
         accessibilityLabel={`Logo de ${colegio.nombre}`}
-        source={{ uri: `${api.base}/institucion/logo`, headers: { ...api.cabeceras(), 'X-Institucion': String(colegio.id) } }}
+        source={{ uri: `${api.base}/institucion/logo${version ? `?v=${version}` : ''}`, headers: { ...api.cabeceras(), 'X-Institucion': String(colegio.id) } }}
         style={{ width: tamano, height: tamano, borderRadius: 10, backgroundColor: colores.blanco }}
         contentFit="contain"
         onError={() => setFalla(true)}
@@ -115,6 +119,8 @@ export function ElegirColegio({ estado, alElegir, alSalir }: { estado: EstadoSes
 type Preferencia = { tipo: string; nombre: string; push: boolean };
 
 export function Preferencias({ api, color }: { api: Cliente; color: string }) {
+  // Sigue el tema (letra grande y alto contraste) porque se muestra dentro del Perfil.
+  const { c, f } = useTema();
   const [lista, setLista] = useState<Preferencia[] | null>(null);
   const envio = useEnvio();
   useEffect(() => {
@@ -124,12 +130,12 @@ export function Preferencias({ api, color }: { api: Cliente; color: string }) {
       vivo = false;
     };
   }, [api]);
-  if (!lista) return <Text style={estilos.subtitulo}>Cargando…</Text>;
+  if (!lista) return <Text style={{ color: c.suave, ...f(15) }}>Cargando…</Text>;
   return (
     <>
       {lista.map((p) => (
         <View key={p.tipo} style={estilos.fila}>
-          <Text style={{ fontSize: 16, color: colores.texto, flex: 1 }}>{p.nombre}</Text>
+          <Text style={{ color: c.texto, flex: 1, ...f(16) }}>{p.nombre}</Text>
           <Switch
             accessibilityLabel={`Avisos de ${p.nombre}`}
             value={p.push}

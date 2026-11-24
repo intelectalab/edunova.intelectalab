@@ -11,7 +11,7 @@ export const AYUDA: Record<string, Ayuda> = {
   },
   configuracion: {
     para: 'Datos del colegio: nombre, logo, colores, año escolar y reglas generales (hora de entrada, tolerancia).',
-    puedes: ['Cambiar el logo y el color: se aplica en la web, la app y los documentos.', 'Configurar la hora de entrada y la tolerancia para tardanzas.', 'Crear el año escolar y sus periodos.'],
+    puedes: ['Cambiar el logo y el color: se aplica en la web, la app y los documentos.', 'Elegir en «Vista de la app» la bienvenida, las tarjetas del inicio y su orden, los servicios visibles y un anuncio con fechas.', 'Configurar la hora de entrada y la tolerancia para tardanzas.', 'Crear el año escolar y sus periodos.'],
     noPuedes: ['Cambiar el RUC ni el plan contratado: eso lo hace Edunova (pídelo en Soporte).'],
   },
   personal: {

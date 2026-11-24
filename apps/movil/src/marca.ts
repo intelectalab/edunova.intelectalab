@@ -1,10 +1,13 @@
 // EDUN-200 · Imagen del colegio en la app: una sola app que toma el logo y el color del colegio activo.
+// Sin color propio, el de la plataforma (el mismo azul de la web).
 
-export const VERDE_EDUNOVA = '#047857';
+import { TOKENS } from './tokens';
+
+export const COLOR_PLATAFORMA = TOKENS.primario;
 
 /** Color del colegio si es un hexadecimal válido; si no, el de Edunova. */
 export function colorDeMarca(color: string | null | undefined): string {
-  return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : VERDE_EDUNOVA;
+  return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : COLOR_PLATAFORMA;
 }
 
 function luminancia(hex: string): number {
