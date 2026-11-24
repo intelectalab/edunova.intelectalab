@@ -82,7 +82,7 @@ export function PorteriaApp({ api, color }: { api: Cliente; color: string }) {
           <Boton titulo="Cancelar" borde color={colores.suave} alPulsar={() => { setAlumno(null); setDocumento(''); }} />
         </View>
       )}
-      {resultado && <Text accessibilityLiveRegion="assertive" style={{ fontSize: 16, fontWeight: '700', color: resultado.ok ? '#15803d' : colores.error }}>{resultado.texto}</Text>}
+      {resultado && <Text accessibilityLiveRegion="assertive" style={{ fontSize: 16, fontWeight: '700', color: resultado.ok ? '#2e7d32' : colores.error }}>{resultado.texto}</Text>}
       <MensajeError>{error}</MensajeError>
     </View>
   );

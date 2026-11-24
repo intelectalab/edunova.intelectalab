@@ -23,6 +23,7 @@ use App\Modulos\LAB\Http\Controllers\LaboratoriosController;
 use App\Modulos\MDL\Http\Controllers\ConectorMoodleController;
 use App\Modulos\MDL\Http\Controllers\MoodleController;
 use App\Modulos\MOB\Http\Controllers\AppFamiliaController;
+use App\Modulos\MOB\Http\Controllers\VistaAppController;
 use App\Modulos\MOV\Http\Controllers\AppPersonalController;
 use App\Modulos\MOV\Http\Controllers\ConfiguracionMovilidadController;
 use App\Modulos\PAG\Http\Controllers\CobranzaController;
@@ -247,6 +248,9 @@ Route::middleware(['auth:sanctum', 'colegio'])->group(function () {
     });
 
     // S36 · App de la familia: inicio con resumen, foto del hijo, asistencia del mes y horario (propiedad).
+    // La app lee la marca de la plataforma y la vista elegida por el colegio (todo miembro del colegio).
+    Route::get('/app/vista', [VistaAppController::class, 'app'])->middleware('throttle:120,1');
+    Route::get('/app/vista/banner', [VistaAppController::class, 'imagen'])->middleware('throttle:120,1');
     Route::get('/app/familia', [AppFamiliaController::class, 'inicio'])->middleware('throttle:120,1');
     Route::get('/familia/alumnos/{alumno}/foto', [AppFamiliaController::class, 'foto'])->whereNumber('alumno')->middleware('throttle:120,1');
     Route::get('/familia/asistencia', [AppFamiliaController::class, 'asistencia'])->middleware(['modulo:CAL', 'throttle:120,1']);
@@ -280,7 +284,12 @@ Route::middleware(['auth:sanctum', 'colegio'])->group(function () {
             Route::put('/institucion/servicios', [InstitucionController::class, 'servicios']);
             Route::post('/institucion/logo', [InstitucionController::class, 'subirLogo'])->middleware('throttle:20,1');
             Route::delete('/institucion/logo', [InstitucionController::class, 'quitarLogo']);
+            // Vista de la app: bienvenida, tarjetas del inicio, servicios visibles y banner de anuncios.
+            Route::put('/institucion/app', [VistaAppController::class, 'update'])->middleware('throttle:30,1');
+            Route::post('/institucion/app/banner', [VistaAppController::class, 'subirImagen'])->middleware('throttle:20,1');
+            Route::delete('/institucion/app/banner', [VistaAppController::class, 'quitarImagen']);
         });
+        Route::get('/institucion/app', [VistaAppController::class, 'show'])->middleware('permiso:adm.configuracion.ver');
 
         // EDUN-44 · Año escolar y periodos (ADM-02).
         Route::get('/anios-escolares', [AniosEscolaresController::class, 'index'])->middleware('permiso:adm.configuracion.ver|adm.plan_estudios.ver|adm.horarios.ver|adm.alumnos.ver');

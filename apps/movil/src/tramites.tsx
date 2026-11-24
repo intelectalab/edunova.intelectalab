@@ -12,11 +12,11 @@ type Hijo = { id: number; nombre: string };
 type Foto = { uri: string; name: string; type: string };
 
 const ESTADO_TRAMITE: Record<Estado, { texto: string; color: string }> = {
-  solicitado: { texto: 'Enviado al colegio', color: '#b45309' },
+  solicitado: { texto: 'Enviado al colegio', color: '#b78103' },
   observado: { texto: 'Observado: revisa y responde', color: colores.error },
-  en_revision: { texto: 'En revisión', color: '#b45309' },
-  por_firmar: { texto: 'Por firmar', color: '#b45309' },
-  entregado: { texto: 'Listo para descargar', color: '#15803d' },
+  en_revision: { texto: 'En revisión', color: '#b78103' },
+  por_firmar: { texto: 'Por firmar', color: '#b78103' },
+  entregado: { texto: 'Listo para descargar', color: '#2e7d32' },
   rechazado: { texto: 'Rechazado', color: colores.error },
 };
 

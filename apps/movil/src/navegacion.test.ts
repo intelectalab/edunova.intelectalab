@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leerFecha } from './fechas';
+import { enlaceSeguro, ordenInicio, TARJETAS_DEFECTO } from './vistaLogica';
 import { grupoInicial, gruposDe, pestanaDeAviso, pestanasDe, serviciosFamilia, tituloServicio } from './navegacionLogica';
 import { calendarioMes, clasesDelDia, diaInicialHorario, estadoAsistencia, estadoPension, fechaDeHoy, fechaLarga, hijoElegido, moverMes, nombreCorto, tonoNota, type Horario } from './inicioFamiliaLogica';
 
@@ -121,5 +122,20 @@ describe('fechas de la API', () => {
     expect(leerFecha('2026-11-19T14:43:00Z').toISOString()).toBe(iso);
     expect(leerFecha('2026-11-19 19:43:00+0500').toISOString()).toBe(iso);
     expect(leerFecha('2026-11-19').getUTCDate()).toBe(19);
+  });
+});
+
+describe('vista de la app elegida por el colegio', () => {
+  it('ordena las tarjetas del inicio, ignora claves desconocidas y usa las de siempre sin vista', () => {
+    expect(ordenInicio(null)).toEqual(TARJETAS_DEFECTO);
+    expect(ordenInicio({ tarjetas: ['comunicado', 'pension', 'otra', 'pension', 'servicios'] })).toEqual(['comunicado', 'pension', 'servicios']);
+  });
+
+  it('abre solo enlaces http(s) y oculta los servicios que el colegio apagó', async () => {
+    expect(enlaceSeguro('https://colegio.pe/feria')).toBe('https://colegio.pe/feria');
+    expect(enlaceSeguro('javascript:alert(1)')).toBeNull();
+    expect(enlaceSeguro(null)).toBeNull();
+    const { serviciosFamilia } = await import('./navegacionLogica');
+    expect(serviciosFamilia(['MOV', 'DOC'], ['tramites']).map((s) => s.clave)).toEqual(['movilidad', 'autorizaciones']);
   });
 });

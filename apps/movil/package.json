@@ -13,6 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@expo-google-fonts/lexend": "^0.4.1",
+    "@expo-google-fonts/source-sans-3": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@noble/ciphers": "^2.4.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -41,6 +43,7 @@
     "react-native-screens": "~4.26.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.5",
     "@types/react": "~19.2.4",
     "oxlint": "^1.93.0",
     "typescript": "~6.0.3",

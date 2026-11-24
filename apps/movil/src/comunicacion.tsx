@@ -38,7 +38,7 @@ export function ComunicadosApp({ api, color, alumnoId, vacio }: { api: Cliente; 
           {abierto === c.id && (
             <View style={{ gap: 8, marginTop: 6 }}>
               <Text style={{ color: colores.texto }}>{c.contenido}</Text>
-              {c.requiere_confirmacion && (c.confirmado_at ? <Text style={{ color: '#15803d' }}>Confirmado ✓</Text> : <Boton titulo="Confirmar lectura" color={color} alPulsar={() => marcar(c, true)} />)}
+              {c.requiere_confirmacion && (c.confirmado_at ? <Text style={{ color: '#2e7d32' }}>Confirmado ✓</Text> : <Boton titulo="Confirmar lectura" color={color} alPulsar={() => marcar(c, true)} />)}
             </View>
           )}
         </Pressable>

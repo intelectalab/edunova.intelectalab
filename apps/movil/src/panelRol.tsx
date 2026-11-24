@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { RefreshControl, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { AsistenciaApp, EstadoConexion, PuertaQrApp } from './academico';
@@ -11,7 +11,7 @@ import { EnfermeriaApp, RecorridoApp } from './personal';
 import { PorteriaApp } from './porteria';
 import { useTema } from './tema';
 import { MensajeError } from './ui';
-import { Cabecera, Hoja, Pantalla, Vacio } from './vistas';
+import { BannerAnuncio, Cabecera, Hoja, Pantalla, Vacio } from './vistas';
 
 /**
  * Inicio de los grupos que se rehacen en S37–S39 (alumno, docente, operación y oficina): las funciones
@@ -19,15 +19,17 @@ import { Cabecera, Hoja, Pantalla, Vacio } from './vistas';
  */
 export function PanelRol() {
   const nav = useNavigation<BottomTabNavigationProp<PestanasParams>>();
-  const { api, colegio, color, grupo, aviso, estado } = useApp();
-  const { c, t } = useTema();
+  const { api, colegio, color, grupo, aviso, estado, vista, refrescar } = useApp();
+  const { c, f } = useTema();
   const roles = colegio.roles;
   const tiene = (...r: string[]) => roles.some((x) => r.includes(x));
   return (
-    <Pantalla cabecera={<Cabecera alPerfil={() => nav.navigate('perfil')} />}>
-      {aviso && <Hoja><Text style={{ color: c.texto, fontSize: t(15) }}>{aviso}</Text></Hoja>}
+    <Pantalla cabecera={<Cabecera subtitulo={vista?.bienvenida} alPerfil={() => nav.navigate('perfil')} />}
+      refresco={<RefreshControl refreshing={false} onRefresh={refrescar} tintColor={c.acento} colors={[c.acento]} />}>
+      {aviso && <Hoja><Text style={{ color: c.texto, ...f(15) }}>{aviso}</Text></Hoja>}
       {colegio.estado === 'suspendido' && <MensajeError>El acceso del colegio está pausado. Comunícate con el colegio.</MensajeError>}
       <EstadoConexion color={color} />
+      <BannerAnuncio />
       {grupo === 'docente' && <AsistenciaApp api={api} color={color} />}
       {grupo === 'docente' && colegio.modulos?.includes('MDL') && <EntrarMoodleApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('docente', 'tutor', 'auxiliar', 'coordinador') && <AsistenciaApp api={api} color={color} />}
@@ -41,7 +43,7 @@ export function PanelRol() {
       {grupo === 'alumno' && colegio.modulos?.includes('BIB') && <BibliotecaApp api={api} color={color} />}
       {grupo === 'oficina' && (
         <Hoja>
-          <Text style={{ color: c.texto, fontSize: t(17), fontWeight: '700' }}>Hola, {estado.usuario.nombres}</Text>
+          <Text style={{ color: c.texto, ...f(17, '700') }}>Hola, {estado.usuario.nombres}</Text>
           <Vacio texto="Tu trabajo diario está en la web del colegio. Aquí recibes los avisos y puedes configurarlos en tu perfil." />
         </Hoja>
       )}

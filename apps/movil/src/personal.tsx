@@ -124,7 +124,7 @@ export function RecorridoApp({ api, color }: { api: Cliente; color: string }) {
         </View>
       )) : (
         <>
-          <Text style={{ color: '#15803d' }}>
+          <Text style={{ color: '#2e7d32' }}>
             En curso: {activo.ruta.nombre}. {activo.modo === 'segundo_plano' ? 'La ubicación se comparte aunque bloquees el teléfono.' : 'La ubicación se comparte con la app abierta (da permiso «siempre» para seguir con la pantalla apagada).'}
           </Text>
           {!red.enLinea && <Text style={estilos.subtitulo}>Sin señal: las marcas y la ubicación se guardan y se envían al volver la conexión.</Text>}

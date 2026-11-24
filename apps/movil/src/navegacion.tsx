@@ -18,6 +18,7 @@ import { PanelRol } from './panelRol';
 import { PerfilPantalla } from './perfil';
 import { TemaProvider, useTema } from './tema';
 import type { Icono } from './vistas';
+import type { VistaAppDatos } from './vistaLogica';
 
 const CLAVE_GRUPO = 'edunova.app.grupo';
 const Raiz = createNativeStackNavigator<RaizParams>();
@@ -40,18 +41,32 @@ type Props = {
   alBiometria: (v: boolean) => void;
   alCambiarColegio: () => void;
   alSalir: () => void;
+  /** Sube cuando la app vuelve al frente (App.tsx): se vuelve a leer la vista y los datos. */
+  refresco: number;
+  alRefrescar: () => void;
 };
 
 /**
  * S36 · Navegación según el rol (MOB-H06): pestañas inferiores por grupo, la pantalla de un servicio
  * encima, y los avisos push que abren su pestaña (MOB-H02). Quien tiene varios roles elige el modo en Perfil.
  */
-export function Navegacion({ estado, api, destino, biometria, alBiometria, alCambiarColegio, alSalir }: Props) {
+export function Navegacion({ estado, api, destino, biometria, alBiometria, alCambiarColegio, alSalir, refresco, alRefrescar }: Props) {
   const colegio = estado.colegio_activo!;
-  const color = colorDeMarca(colegio.marca?.color_primario);
+  const [vista, setVista] = useState<VistaAppDatos | null>(null);
+  // El color sale de la vista recién leída (cambios de la web sin volver a ingresar) o de la sesión.
+  const color = colorDeMarca(vista ? vista.marca.color_primario : colegio.marca?.color_primario);
   const grupos = useMemo(() => gruposDe(colegio.roles), [colegio.roles]);
   const [grupo, setGrupo] = useState<Grupo | null>(null);
   useSincronizacion(api);
+
+  // Vista elegida por el colegio en la web: al abrir y cada vez que la app vuelve al frente.
+  useEffect(() => {
+    let vivo = true;
+    api.pedir<VistaAppDatos>('/app/vista').then((v) => vivo && setVista(v)).catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [api, refresco, colegio.id]);
 
   useEffect(() => {
     AsyncStorage.getItem(CLAVE_GRUPO).then((g) => setGrupo(grupoInicial(colegio.roles, g))).catch(() => setGrupo(grupoInicial(colegio.roles, null)));
@@ -60,7 +75,7 @@ export function Navegacion({ estado, api, destino, biometria, alBiometria, alCam
   if (!grupo) return <ActivityIndicator style={{ marginTop: 120 }} color={color} size="large" />;
 
   const valor: ContextoApp = {
-    api, estado, colegio, color, grupo, grupos, aviso: destino.aviso ?? null, biometria, alBiometria, alCambiarColegio, alSalir,
+    api, estado, colegio, color, grupo, grupos, aviso: destino.aviso ?? null, biometria, alBiometria, alCambiarColegio, alSalir, vista, refresco, refrescar: alRefrescar,
     cambiarGrupo: (g) => {
       setGrupo(g);
       void AsyncStorage.setItem(CLAVE_GRUPO, g).catch(() => undefined);
@@ -72,7 +87,7 @@ export function Navegacion({ estado, api, destino, biometria, alBiometria, alCam
     <SafeAreaProvider>
       <TemaProvider color={color} sobre={textoSobre(color)}>
         <AppProvider valor={valor}>
-          {grupo === 'familia' ? <FamiliaProvider api={api}>{contenido}</FamiliaProvider> : contenido}
+          {grupo === 'familia' ? <FamiliaProvider api={api} refresco={refresco}>{contenido}</FamiliaProvider> : contenido}
         </AppProvider>
       </TemaProvider>
     </SafeAreaProvider>
