@@ -4,6 +4,7 @@ import { estiloMarca, useRuta } from './ruta';
 import { NOMBRE_ROL, useImagenApi } from './utilidades';
 import './panel.css';
 import { AYUDA } from './ayuda';
+import { logoDe } from './logo';
 
 // Cada pantalla se descarga recién al abrirla (el bundle inicial ya no lleva las ~50 pantallas).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lazy() exige ComponentType<any>
@@ -614,7 +615,7 @@ export function Marco() {
     <div className="marco" style={estiloMarca(colegio.marca?.color_primario)}>
       <aside className={`lateral${abierto ? ' abierto' : ''}`}>
         <div className="lateral-marca">
-          <span className="lateral-logo">{logo ? <img src={logo} alt={`Logo de ${colegio.nombre}`} /> : 'E'}</span>
+          <span className="lateral-logo"><img src={logoDe(logo).src} alt={logo ? `Logo de ${colegio.nombre}` : 'Logo de Edunova'} /></span>
           <div style={{ minWidth: 0 }}>
             <strong>Edunova</strong>
             <span style={{ fontSize: 14 }}>{colegio.nombre}</span>

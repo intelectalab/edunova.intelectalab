@@ -45,6 +45,13 @@
   font-family: var(--en-fuente-titulos);
   font-weight: 700;
   font-size: 22px;
+  overflow: hidden;
+}
+
+.ingreso-logo img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .ingreso-pila {

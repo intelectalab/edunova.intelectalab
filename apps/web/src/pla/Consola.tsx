@@ -8,6 +8,7 @@ import { CumplimientoSla, MesaAyuda } from './MesaAyuda';
 import { Exportaciones, ListaImplementacion, Suspension } from './OperacionColegio';
 import { ParametrosLegales } from './Parametros';
 import { CobroMensual } from './CobroMensual';
+import { LOGO_EDUNOVA } from '../panel/logo';
 
 type Fila = {
   id: number;
@@ -423,7 +424,7 @@ export function Consola() {
     <div className="marco">
       <aside className="lateral">
         <div className="lateral-marca">
-          <span className="lateral-logo">E</span>
+          <span className="lateral-logo"><img src={LOGO_EDUNOVA} alt="Logo de Edunova" /></span>
           <div>
             <strong>Edunova</strong>
             <small>Plataforma</small>

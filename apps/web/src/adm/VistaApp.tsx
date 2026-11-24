@@ -3,6 +3,7 @@ import { useSesion } from '../sesion/contexto';
 import { Aviso, Campo } from '../panel/ui';
 import { useAccion, useCarga, useImagenApi } from '../panel/utilidades';
 import { bannerVigente, cuerpoVista, mover, NOMBRE_TARJETA, SERVICIOS, serviciosVisibles, type ClaveServicio, type VistaApp } from './vistaAppLogica';
+import { logoDe } from '../panel/logo';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -193,7 +194,7 @@ function VistaPrevia({ v }: { v: VistaApp }) {
       <p className="ayuda">Vista previa del inicio de la familia</p>
       <div className="telefono">
         <div className="tel-cabecera">
-          <span className="tel-logo">{logo ? <img src={logo} alt="" /> : colegio.nombre.slice(0, 2).toUpperCase()}</span>
+          <span className="tel-logo"><img src={logoDe(logo).src} alt="" /></span>
           <div><b>{colegio.nombre}</b><small>{v.bienvenida?.trim() || 'Nombre del apoderado'}</small></div>
         </div>
         <div className="tel-cuerpo">

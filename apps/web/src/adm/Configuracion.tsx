@@ -4,6 +4,7 @@ import { Aviso, Campo, Pestanas, Titulo } from '../panel/ui';
 import { useAccion, useCarga, useImagenApi } from '../panel/utilidades';
 import { AnioEscolar } from './AnioEscolar';
 import { EditorVistaApp } from './VistaApp';
+import { logoDe } from '../panel/logo';
 
 type Servicio = { nivel: string; codigo_modular: string; anexo?: string };
 type Datos = Record<string, string | null> & {
@@ -186,9 +187,9 @@ function Imagen({ datos, editable, alGuardar }: { datos: Datos; editable: boolea
     <div className="rejilla">
       <div className="tarjeta">
         <h2>Logo</h2>
-        <p className="ayuda">Aparece en la web, la app, las libretas y los correos. PNG, JPG o WEBP, hasta 2 MB.</p>
+        <p className="ayuda">Aparece en la web, la app, las libretas y los correos. PNG, JPG o WEBP, hasta 2 MB. Mientras no subas uno, se usa el logo de Edunova.</p>
         <div className="color-fila" style={{ alignItems: 'flex-start', gap: 16 }}>
-          <div className="logo-vista">{vista ? <img src={vista} alt="Logo del colegio" /> : 'Sin logo'}</div>
+          <div className="logo-vista"><img src={logoDe(vista).src} alt={vista ? 'Logo del colegio' : 'Logo de Edunova (por defecto)'} /></div>
           {editable && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <label className="boton boton-claro">

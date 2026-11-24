@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { Cliente, Colegio, EstadoSesion } from './api';
-import { colorDeMarca, iniciales, textoSobre } from './marca';
 import { Boton, Campo, colores, estilos, MensajeError, Tarjeta } from './ui';
 import { useTema } from './tema';
+
+/** El mismo logo de la web (apps/web/src/recursos/logo-edunova.svg) para cuando el colegio no sube el suyo. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const LOGO_EDUNOVA = require('../assets/logo.png');
 
 type Accion = (fn: () => Promise<void>) => Promise<void>;
 
@@ -35,7 +38,10 @@ export function Ingreso({ alIngresar }: { alIngresar: (usuario: string, clave: s
   const envio = useEnvio();
   return (
     <ScrollView contentContainerStyle={[estilos.contenido, { paddingTop: 60 }]} keyboardShouldPersistTaps="handled">
-      <Text style={estilos.titulo}>Edunova</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Image accessibilityLabel="Logo de Edunova" source={LOGO_EDUNOVA} style={{ width: 52, height: 52, borderRadius: 12 }} contentFit="contain" />
+        <Text style={estilos.titulo}>Edunova</Text>
+      </View>
       <Text style={estilos.subtitulo}>Ingresa con tu DNI o correo. Es la misma cuenta que usas en la web del colegio.</Text>
       <Tarjeta>
         <Campo etiqueta="DNI o correo" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoComplete="username" keyboardType="email-address" />
@@ -74,10 +80,9 @@ export function Aviso({ titulo, texto, alSalir }: { titulo: string; texto: strin
   );
 }
 
-/** Logo del colegio (o sus iniciales). `marca` y `version` permiten mostrar al instante un logo o color nuevo de la web. */
+/** Logo del colegio (o el de Edunova si no subió uno, como en la web). `marca` y `version` permiten mostrar al instante un logo o color nuevo de la web. */
 export function Escudo({ colegio, api, tamano = 44, marca, version = 0 }: { colegio: Colegio; api: Cliente; tamano?: number; marca?: { color_primario: string | null; tiene_logo: boolean }; version?: number }) {
   const m = marca ?? colegio.marca;
-  const color = colorDeMarca(m?.color_primario);
   const [falla, setFalla] = useState(false);
   useEffect(() => setFalla(false), [version]);
   if (m?.tiene_logo && !falla) {
@@ -91,11 +96,7 @@ export function Escudo({ colegio, api, tamano = 44, marca, version = 0 }: { cole
       />
     );
   }
-  return (
-    <View style={{ width: tamano, height: tamano, borderRadius: 10, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: textoSobre(color), fontWeight: '700' }}>{iniciales(colegio.nombre)}</Text>
-    </View>
-  );
+  return <Image accessibilityLabel="Logo de Edunova" source={LOGO_EDUNOVA} style={{ width: tamano, height: tamano, borderRadius: tamano * 0.22 }} contentFit="contain" />;
 }
 
 export function ElegirColegio({ estado, alElegir, alSalir }: { estado: EstadoSesion; alElegir: (id: number) => Promise<void>; alSalir: () => void }) {

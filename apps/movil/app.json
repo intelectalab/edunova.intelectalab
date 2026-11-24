@@ -28,7 +28,11 @@
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#3a6f9f"
+      }
     },
     "plugins": [
       "expo-secure-store",
@@ -41,7 +45,8 @@
       [
         "expo-notifications",
         {
-          "color": "#3a6f9f"
+          "color": "#3a6f9f",
+          "icon": "./assets/notificacion.png"
         }
       ],
       [
@@ -76,6 +81,7 @@
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
