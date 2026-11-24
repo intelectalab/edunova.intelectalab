@@ -36,6 +36,9 @@ Pestañas inferiores con React Navigation (`navegacion.tsx`); la regla de qué v
   verifica que no se desalineen): fondo, textos, líneas y estados son los de la web; el acento es el color del
   colegio (o el azul de la plataforma). Lexend para títulos y Source Sans 3 para textos, cargadas en `App.tsx`
   con `@expo-google-fonts` (`familia()` elige el peso; en Android cada peso es una familia).
+- **Logo:** el del colegio (el mismo de la web) o, si no subió uno, el de Edunova: `assets/logo.png`, el
+  mismo dibujo que `apps/web/src/recursos/logo-edunova.svg`. El ícono de la app (`assets/icon.png`, ícono
+  adaptativo sobre el azul de la plataforma) y el de las notificaciones también son ese logo.
 - **Lo que cambia en la web llega a la app:** al volver al frente (o deslizando hacia abajo) la app vuelve a
   leer `/auth/yo` (roles, módulos, color, logo) y `GET /app/vista`, y recarga los datos de la familia.
 - **Vista de la app** (web: Configuración → Vista de la app): mensaje de bienvenida en la cabecera, orden y

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ErrorApi } from '../api/cliente';
 import { useSesion } from './contexto';
 import './ingreso.css';
+import { LOGO_EDUNOVA } from '../panel/logo';
 
 const NOMBRE_ROL: Record<string, string> = {
   promotor: 'Promotor',
@@ -19,7 +20,7 @@ const NOMBRE_ROL: Record<string, string> = {
 function Marca() {
   return (
     <div className="ingreso-marca">
-      <span className="ingreso-logo" aria-hidden="true">E</span>
+      <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
       <div>
         <h2>Edunova</h2>
         <small>Gestión escolar</small>
