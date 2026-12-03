@@ -42,7 +42,8 @@ function familiaConDeuda(): array
     return [
         'alumno' => $alumno, 'apoderado' => $apoderado, 'usuario' => User::query()->findOrFail($userId),
         'vencido' => $cargo('Pensión setiembre', '2026-09-01', '2026-09-30'), 'actual' => $cargo('Pensión octubre', '2026-10-01', '2026-10-31'),
-        'futuro' => $cargo('Pensión diciembre', '2026-12-01', '2026-12-31'),
+        // Siempre del mes siguiente: una fecha fija deja de ser futura con el tiempo.
+        'futuro' => $cargo('Pensión del próximo mes', now()->addMonthNoOverflow()->startOfMonth()->toDateString(), now()->addMonthNoOverflow()->endOfMonth()->toDateString()),
     ];
 }
 

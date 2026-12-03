@@ -11,6 +11,8 @@ import type { Cliente, EstadoSesion } from './api';
 import { useSincronizacion } from './colaDispositivo';
 import { AppProvider, FamiliaProvider, useApp, useFamilia, type ContextoApp } from './contexto';
 import type { Destino } from './destinos';
+import { AulaAlumno, AvisosAlumno, InicioAlumno, NotasAlumno } from './alumnoApp';
+import { AsistenciaDocente, ConductaDocente, InicioDocente, RevisarDocente } from './docenteApp';
 import { AcademicoFamilia, AvisosFamilia, InicioFamilia, PagosFamilia, ServicioFamilia } from './familiaApp';
 import { colorDeMarca, textoSobre } from './marca';
 import { grupoInicial, gruposDe, pestanaDeAviso, pestanasDe, type Grupo, type Pestana, type PestanasParams, type RaizParams } from './navegacionLogica';
@@ -24,13 +26,21 @@ const CLAVE_GRUPO = 'edunova.app.grupo';
 const Raiz = createNativeStackNavigator<RaizParams>();
 const Tabs = createBottomTabNavigator<PestanasParams>();
 
-const TITULO: Record<Pestana, string> = { inicio: 'Inicio', pagos: 'Pagos', academico: 'Académico', avisos: 'Avisos', perfil: 'Perfil' };
+const TITULO: Record<Pestana, string> = {
+  inicio: 'Inicio', pagos: 'Pagos', academico: 'Académico', avisos: 'Avisos', perfil: 'Perfil',
+  aula: 'Aula', notas: 'Notas', asistencia: 'Asistencia', revisar: 'Revisar', conducta: 'Conducta',
+};
 const ICONO: Record<Pestana, [Icono, Icono]> = {
   inicio: ['grid', 'grid-outline'],
   pagos: ['wallet', 'wallet-outline'],
   academico: ['book', 'book-outline'],
   avisos: ['megaphone', 'megaphone-outline'],
   perfil: ['person-circle', 'person-circle-outline'],
+  aula: ['school', 'school-outline'],
+  notas: ['reader', 'reader-outline'],
+  asistencia: ['checkbox', 'checkbox-outline'],
+  revisar: ['document-text', 'document-text-outline'],
+  conducta: ['ribbon', 'ribbon-outline'],
 };
 
 type Props = {
@@ -129,13 +139,16 @@ const TEMA_FUENTES = {
   heavy: { fontFamily: 'System', fontWeight: '800' as const },
 };
 
-const PANTALLAS_FAMILIA: Record<Pestana, ComponentType> = {
-  inicio: InicioFamilia,
-  pagos: PagosFamilia,
-  academico: AcademicoFamilia,
-  avisos: AvisosFamilia,
-  perfil: PerfilPantalla,
+// Pantalla de cada pestaña según el grupo (lo que falta cae en el panel del rol hasta S38–S39).
+const PANTALLAS: Partial<Record<Grupo, Partial<Record<Pestana, ComponentType>>>> = {
+  familia: { inicio: InicioFamilia, pagos: PagosFamilia, academico: AcademicoFamilia, avisos: AvisosFamilia },
+  alumno: { inicio: InicioAlumno, aula: AulaAlumno, notas: NotasAlumno, avisos: AvisosAlumno },
+  docente: { inicio: InicioDocente, asistencia: AsistenciaDocente, revisar: RevisarDocente, conducta: ConductaDocente },
 };
+
+function pantallaDe(grupo: Grupo, p: Pestana): ComponentType {
+  return p === 'perfil' ? PerfilPantalla : PANTALLAS[grupo]?.[p] ?? PanelRol;
+}
 
 function Pestanas({ grupo, pestanas }: { grupo: Grupo; pestanas: Pestana[] }) {
   const { c } = useTema();
@@ -153,7 +166,7 @@ function Pestanas({ grupo, pestanas }: { grupo: Grupo; pestanas: Pestana[] }) {
     })}>
       {pestanas.map((p) => (
         <Tabs.Screen key={p} name={p} options={{ title: TITULO[p], tabBarBadge: p === 'avisos' && sinLeer ? sinLeer : undefined }}
-          component={grupo === 'familia' ? PANTALLAS_FAMILIA[p] : p === 'perfil' ? PerfilPantalla : PanelRol} />
+          component={pantallaDe(grupo, p)} />
       ))}
     </Tabs.Navigator>
   );

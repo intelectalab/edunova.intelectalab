@@ -2,7 +2,7 @@
 // Sin React Native para poder probarlo con Vitest.
 
 export type Grupo = 'familia' | 'alumno' | 'docente' | 'operacion' | 'oficina';
-export type Pestana = 'inicio' | 'pagos' | 'academico' | 'avisos' | 'perfil';
+export type Pestana = 'inicio' | 'pagos' | 'academico' | 'avisos' | 'perfil' | 'aula' | 'notas' | 'asistencia' | 'revisar' | 'conducta';
 
 const DOCENTE = ['docente', 'tutor', 'coordinador'];
 const OPERACION = ['auxiliar', 'porteria', 'conductor', 'movilidad', 'enfermeria', 'comedor', 'nutricionista'];
@@ -32,31 +32,41 @@ export function grupoInicial(roles: string[], guardado: string | null): Grupo {
   return grupos.find((g) => g === guardado) ?? grupos[0]!;
 }
 
-/** Pestañas del grupo. La familia tiene la app completa; los demás grupos se rehacen en S37–S39. */
+const con = (modulos: string[] | undefined, ...codigos: string[]) => !modulos || codigos.some((c) => modulos.includes(c));
+
+/** Pestañas del grupo. Familia, alumno y docente tienen su app; operación y oficina se rehacen en S38–S39. */
 export function pestanasDe(grupo: Grupo, modulos: string[] | undefined): Pestana[] {
-  if (grupo !== 'familia') return ['inicio', 'perfil'];
-  const conPagos = !modulos || modulos.includes('PAG') || modulos.includes('TIE');
-  return conPagos ? ['inicio', 'pagos', 'academico', 'avisos', 'perfil'] : ['inicio', 'academico', 'avisos', 'perfil'];
+  switch (grupo) {
+    case 'familia':
+      return con(modulos, 'PAG', 'TIE') ? ['inicio', 'pagos', 'academico', 'avisos', 'perfil'] : ['inicio', 'academico', 'avisos', 'perfil'];
+    case 'alumno':
+      return ['inicio', ...(con(modulos, 'AUL') ? ['aula' as const] : []), 'notas', 'avisos', 'perfil'];
+    case 'docente':
+      return ['inicio', ...(con(modulos, 'CAL') ? ['asistencia' as const] : []), ...(con(modulos, 'AUL') ? ['revisar' as const] : []), ...(con(modulos, 'CAL') ? ['conducta' as const] : []), 'perfil'];
+    default:
+      return ['inicio', 'perfil'];
+  }
 }
 
-const AVISO_A_PESTANA: Record<string, Pestana> = {
-  pagos: 'pagos',
-  convenios: 'pagos',
-  tienda: 'pagos',
-  notas: 'academico',
-  aula: 'academico',
-  agenda: 'avisos',
-  comunicados: 'avisos',
-  mensajes: 'avisos',
-  citas: 'avisos',
-  notificaciones: 'avisos',
-  preferencias: 'perfil',
+// Pestañas que puede abrir cada aviso, en orden de preferencia (la primera que tenga el grupo).
+const AVISO_A_PESTANA: Record<string, Pestana[]> = {
+  pagos: ['pagos'],
+  convenios: ['pagos'],
+  tienda: ['pagos'],
+  notas: ['notas', 'academico'],
+  aula: ['aula', 'revisar', 'academico'],
+  agenda: ['avisos'],
+  comunicados: ['avisos'],
+  mensajes: ['avisos'],
+  citas: ['avisos'],
+  notificaciones: ['avisos'],
+  preferencias: ['perfil'],
 };
 
 /** Pestaña que abre un aviso push según su `pantalla`; lo desconocido abre el inicio. */
 export function pestanaDeAviso(pantalla: string | undefined, pestanas: Pestana[]): Pestana {
-  const p = pantalla ? AVISO_A_PESTANA[pantalla] : undefined;
-  return p && pestanas.includes(p) ? p : 'inicio';
+  const opciones = pantalla ? AVISO_A_PESTANA[pantalla] ?? [] : [];
+  return opciones.find((p) => pestanas.includes(p)) ?? 'inicio';
 }
 
 export type SeccionAcademico = 'notas' | 'asistencia' | 'tareas' | 'horario';
@@ -64,7 +74,18 @@ export type ClaveServicio = 'movilidad' | 'comedor' | 'salud' | 'recojo' | 'auto
 
 /** Rutas de la app: las pestañas y la pantalla de un servicio (se abre encima). */
 export type RaizParams = { pestanas: { screen?: Pestana } | undefined; servicio: { clave: ClaveServicio } };
-export type PestanasParams = { inicio: undefined; pagos: undefined; academico: { seccion?: SeccionAcademico } | undefined; avisos: undefined; perfil: undefined };
+export type PestanasParams = {
+  inicio: undefined;
+  pagos: undefined;
+  academico: { seccion?: SeccionAcademico } | undefined;
+  avisos: undefined;
+  perfil: undefined;
+  aula: { curso?: number; vez?: number } | undefined;
+  notas: { seccion?: SeccionAcademico } | undefined;
+  asistencia: { seccion?: number; vez?: number } | undefined;
+  revisar: undefined;
+  conducta: undefined;
+};
 
 const SERVICIOS: { clave: ClaveServicio; titulo: string; icono: string; modulo: string }[] = [
   { clave: 'movilidad', titulo: 'Movilidad', icono: 'bus-outline', modulo: 'MOV' },

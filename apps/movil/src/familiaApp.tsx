@@ -268,7 +268,7 @@ export function AcademicoFamilia() {
 type NotasDatos = { periodos: { id: number; nombre: string }[]; periodo: { id: number; nombre: string } | null; cursos: { area: string; docente: string; notas: { actividad: string; valor: string; comentario: string | null; fecha: string | null }[] }[] };
 
 /** Notas de las actividades del periodo por curso, con el periodo a elegir. */
-function NotasPeriodo({ alumnoId }: { alumnoId: number }) {
+export function NotasPeriodo({ alumnoId }: { alumnoId: number }) {
   const { api } = useApp();
   const { c, f } = useTema();
   const [periodo, setPeriodo] = useState<number | null>(null);
@@ -311,7 +311,7 @@ type AsistenciaDatos = { mes: string; dias: { fecha: string; estado: string; hor
 const TONO_DIA: Record<string, Tono> = { P: 'bien', T: 'atencion', F: 'mal', J: 'neutro' };
 const NOMBRE_ESTADO: Record<string, string> = { P: 'Presente', T: 'Tardanza', F: 'Falta', J: 'Justificada' };
 
-function AsistenciaMes({ alumnoId }: { alumnoId: number }) {
+export function AsistenciaMes({ alumnoId }: { alumnoId: number }) {
   const { api } = useApp();
   const { c, f } = useTema();
   const [mes, setMes] = useState(hoyIso().slice(0, 7));
@@ -388,18 +388,28 @@ function AsistenciaMes({ alumnoId }: { alumnoId: number }) {
 }
 
 function HorarioHijo({ alumnoId }: { alumnoId: number }) {
-  const { api } = useApp();
-  const { c, f } = useTema();
+  return <HorarioDe ruta={`/familia/horario?alumno_id=${alumnoId}`} vacio="Aún no hay horario publicado para su sección." />;
+}
+
+/** Carga un horario (de un hijo o el propio, /mi/horario) y lo muestra por día. */
+export function HorarioDe({ ruta, vacio }: { ruta: string; vacio: string }) {
+  const { api, refresco } = useApp();
   const [horario, setHorario] = useState<Horario | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [dia, setDia] = useState(diaInicialHorario());
   useEffect(() => {
     setHorario(undefined);
-    api.pedir<{ horario: Horario | null }>(`/familia/horario?alumno_id=${alumnoId}`).then((r) => setHorario(r.horario))
+    api.pedir<{ horario: Horario | null }>(ruta).then((r) => setHorario(r.horario))
       .catch((e) => { setHorario(null); setError(e instanceof Error ? e.message : 'No se pudo cargar el horario.'); });
-  }, [api, alumnoId]);
+  }, [api, ruta, refresco]);
   if (horario === undefined) return <Vacio texto="Cargando…" />;
-  if (!horario) return <Hoja><MensajeError>{error}</MensajeError>{!error && <Vacio texto="Aún no hay horario publicado para su sección." />}</Hoja>;
+  if (!horario) return <Hoja><MensajeError>{error}</MensajeError>{!error && <Vacio texto={vacio} />}</Hoja>;
+  return <HorarioDia horario={horario} />;
+}
+
+/** Clases de un día (lunes a sábado) con recreos y la clase en curso resaltada. */
+export function HorarioDia({ horario }: { horario: Horario }) {
+  const { c, f } = useTema();
+  const [dia, setDia] = useState(diaInicialHorario());
   const dias = Object.entries(horario.dias).map(([n, nombre]) => ({ valor: n, texto: nombre.slice(0, 3) }));
   const clases = clasesDelDia(horario, dia);
   const ahora = new Date();
@@ -427,7 +437,7 @@ function HorarioHijo({ alumnoId }: { alumnoId: number }) {
               {enCurso && <Insignia texto="En curso" tono="bien" />}
             </View>
             <Text style={{ color: c.texto, ...f(17, '700') }}>{k.area}</Text>
-            <Text style={{ color: c.suave, ...f(14) }}>Prof. {k.docente}{k.ambiente ? ` · ${k.ambiente}` : ''}</Text>
+            <Text style={{ color: c.suave, ...f(14) }}>{horario.modo === 'docente' ? k.docente : `Prof. ${k.docente}`}{k.ambiente ? ` · ${k.ambiente}` : ''}</Text>
           </View>
         );
       })}

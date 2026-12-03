@@ -221,7 +221,7 @@ class InicioFamilia
     }
 
     /** Últimas notas de actividades (insumos de evaluación) con su curso y docente. */
-    private function notasRecientes(int $alumnoId): array
+    public function notasRecientes(int $alumnoId): array
     {
         return DB::table('notas_actividad as n')->join('actividades_evaluacion as e', 'e.id', '=', 'n.actividad_evaluacion_id')
             ->join('cargas_docentes as c', 'c.id', '=', 'e.carga_docente_id')->join('areas_curriculares as ar', 'ar.id', '=', 'c.area_curricular_id')

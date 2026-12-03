@@ -17,7 +17,16 @@ Pestañas inferiores con React Navigation (`navegacion.tsx`); la regla de qué v
 | Grupo | Roles | Pestañas |
 |---|---|---|
 | Familia | apoderado | Inicio · Pagos · Académico · Avisos · Perfil |
-| Alumno, docente, operación, oficina | el resto | Inicio (funciones del rol) · Perfil — se rehacen en S37–S39 |
+| Alumno (S37) | alumno | Inicio · Aula · Notas · Avisos · Perfil |
+| Docente (S37) | docente, tutor, coordinador | Inicio · Asistencia · Revisar · Conducta · Perfil |
+| Operación, oficina | el resto | Inicio (funciones del rol) · Perfil — se rehacen en S38–S39 |
+
+- **Alumno** (`alumnoApp.tsx`, diseño `MOB/inicio_alumno`): saludo, clases de hoy con la que está en curso,
+  pendientes de la semana (tareas y cuestionarios, `GET /app/alumno`) que abren su curso en Aula, préstamos de
+  biblioteca y notas recientes; Notas reúne notas del periodo, libretas, asistencia y horario (`GET /mi/horario`).
+- **Docente** (`docenteApp.tsx`): clases de hoy con «Tomar asistencia», aviso de secciones sin asistencia,
+  entregas por revisar de todos sus cursos (`GET /aula/por-revisar`) con nota y comentario desde el celular, mi
+  horario, y méritos o incidencias de los alumnos de sus secciones con aviso opcional a la familia.
 
 - Quien tiene varios roles (p. ej. docente y apoderado) elige el modo en **Perfil**; se recuerda en el teléfono.
 - **Inicio de la familia** (`familiaApp.tsx`, diseño `MOB/inicio_familia` del kit): selector de hijo con foto,
