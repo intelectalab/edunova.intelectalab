@@ -25,7 +25,7 @@ function useAccesibilidad(): [Accesibilidad, (a: Accesibilidad) => void] {
  * EDUN-126 / 130 / 131 / 135 / 139 / 142 · El aula del alumno en la app: cursos, avance en orden,
  * entrega de tareas con foto, cuestionarios, foros y encuesta, con letra grande y alto contraste.
  */
-export function AulaApp({ api, color }: { api: Cliente; color: string }) {
+export function AulaApp({ api, color, cursoInicial }: { api: Cliente; color: string; cursoInicial?: number }) {
   const [cursos, setCursos] = useState<CursoLista[]>([]);
   const [curso, setCurso] = useState<Curso | null>(null);
   const [acc, setAcc] = useAccesibilidad();
@@ -44,6 +44,10 @@ export function AulaApp({ api, color }: { api: Cliente; color: string }) {
     setError(null);
     api.pedir<Curso>(`/aula/cursos/${id}`).then(setCurso).catch((e) => setError(e instanceof Error ? e.message : 'No se pudo abrir el curso.'));
   }, [api]);
+  // S37 · Desde el inicio del alumno (una tarea o un cuestionario pendiente) se abre directo su curso.
+  useEffect(() => {
+    if (cursoInicial) abrir(cursoInicial);
+  }, [cursoInicial, abrir]);
   if (!cursos.length) return null;
   const ejecutar = async (fn: () => Promise<void>) => {
     setCargando(true);

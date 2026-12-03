@@ -18,7 +18,11 @@ describe('navegación según el rol (S36)', () => {
   it('la familia tiene cinco pestañas; sin pagos ni tienda no aparece Pagos', () => {
     expect(pestanasDe('familia', ['PAG', 'CAL'])).toEqual(['inicio', 'pagos', 'academico', 'avisos', 'perfil']);
     expect(pestanasDe('familia', ['CAL'])).toEqual(['inicio', 'academico', 'avisos', 'perfil']);
-    expect(pestanasDe('docente', ['CAL'])).toEqual(['inicio', 'perfil']);
+    expect(pestanasDe('docente', ['CAL'])).toEqual(['inicio', 'asistencia', 'conducta', 'perfil']);
+    expect(pestanasDe('docente', ['CAL', 'AUL'])).toEqual(['inicio', 'asistencia', 'revisar', 'conducta', 'perfil']);
+    expect(pestanasDe('alumno', ['AUL'])).toEqual(['inicio', 'aula', 'notas', 'avisos', 'perfil']);
+    expect(pestanasDe('alumno', ['CAL'])).toEqual(['inicio', 'notas', 'avisos', 'perfil']);
+    expect(pestanasDe('operacion', ['CAL'])).toEqual(['inicio', 'perfil']);
   });
 
   it('un aviso abre su pestaña y lo desconocido abre el inicio', () => {
@@ -29,6 +33,9 @@ describe('navegación según el rol (S36)', () => {
     expect(pestanaDeAviso('expedientes', familia)).toBe('inicio');
     expect(pestanaDeAviso('pagos', ['inicio', 'perfil'])).toBe('inicio');
     expect(pestanaDeAviso(undefined, familia)).toBe('inicio');
+    expect(pestanaDeAviso('aula', pestanasDe('alumno', ['AUL']))).toBe('aula');
+    expect(pestanaDeAviso('aula', pestanasDe('docente', ['AUL', 'CAL']))).toBe('revisar');
+    expect(pestanaDeAviso('notas', pestanasDe('alumno', ['AUL']))).toBe('notas');
   });
 
   it('muestra a la familia solo los servicios de los módulos encendidos', () => {

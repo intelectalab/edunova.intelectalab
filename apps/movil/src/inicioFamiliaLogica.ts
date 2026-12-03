@@ -141,6 +141,8 @@ export function calendarioMes(mes: string, dias: { fecha: string; estado: string
 
 export type Horario = {
   titulo: string;
+  /** «docente»: el horario propio del docente (la columna `docente` trae la sección). */
+  modo?: 'docente' | 'seccion';
   dias: Record<string, string>;
   bloques: { id: number; orden: number; hora_inicio: string; hora_fin: string; es_recreo: boolean }[];
   celdas: { dia_semana: number; bloque_horario_id: number; area: string; docente: string; ambiente: string | null }[];

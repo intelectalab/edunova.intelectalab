@@ -2,8 +2,6 @@ import { RefreshControl, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { AsistenciaApp, EstadoConexion, PuertaQrApp } from './academico';
-import { AulaApp, EntrarMoodleApp } from './aula';
-import { BibliotecaApp } from './biblioteca';
 import { PaseComedorApp } from './comedor';
 import { useApp } from './contexto';
 import type { PestanasParams } from './navegacionLogica';
@@ -14,8 +12,8 @@ import { MensajeError } from './ui';
 import { BannerAnuncio, Cabecera, Hoja, Pantalla, Vacio } from './vistas';
 
 /**
- * Inicio de los grupos que se rehacen en S37–S39 (alumno, docente, operación y oficina): las funciones
- * de su rol, como hasta ahora, con la cabecera y el perfil nuevos.
+ * Inicio de los grupos que se rehacen en S38–S39 (operación y oficina): las funciones de su rol, como hasta
+ * ahora, con la cabecera y el perfil nuevos. Familia, alumno y docente tienen sus propias pantallas.
  */
 export function PanelRol() {
   const nav = useNavigation<BottomTabNavigationProp<PestanasParams>>();
@@ -30,17 +28,12 @@ export function PanelRol() {
       {colegio.estado === 'suspendido' && <MensajeError>El acceso del colegio está pausado. Comunícate con el colegio.</MensajeError>}
       <EstadoConexion color={color} />
       <BannerAnuncio />
-      {grupo === 'docente' && <AsistenciaApp api={api} color={color} />}
-      {grupo === 'docente' && colegio.modulos?.includes('MDL') && <EntrarMoodleApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('docente', 'tutor', 'auxiliar', 'coordinador') && <AsistenciaApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('auxiliar', 'porteria') && <PuertaQrApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('porteria') && <PorteriaApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('conductor', 'movilidad') && <RecorridoApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('enfermeria') && <EnfermeriaApp api={api} color={color} />}
       {grupo === 'operacion' && tiene('comedor', 'nutricionista') && <PaseComedorApp api={api} color={color} />}
-      {grupo === 'alumno' && <AulaApp api={api} color={color} />}
-      {grupo === 'alumno' && colegio.modulos?.includes('MDL') && <EntrarMoodleApp api={api} color={color} />}
-      {grupo === 'alumno' && colegio.modulos?.includes('BIB') && <BibliotecaApp api={api} color={color} />}
       {grupo === 'oficina' && (
         <Hoja>
           <Text style={{ color: c.texto, ...f(17, '700') }}>Hola, {estado.usuario.nombres}</Text>

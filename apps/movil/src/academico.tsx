@@ -13,9 +13,9 @@ const hoy = () => new Date().toISOString().slice(0, 10);
  * EDUN-94 · Asistencia desde el celular: todos presentes por defecto, T o F en un toque y, sin
  * señal, se guarda en el teléfono y se sincroniza al volver la conexión.
  */
-export function AsistenciaApp({ api, color }: { api: Cliente; color: string }) {
+export function AsistenciaApp({ api, color, seccionInicial }: { api: Cliente; color: string; seccionInicial?: number }) {
   const [secciones, setSecciones] = useState<{ id: number; nombre: string }[]>([]);
-  const [seccion, setSeccion] = useState<number | null>(null);
+  const [seccion, setSeccion] = useState<number | null>(seccionInicial ?? null);
   const [alumnos, setAlumnos] = useState<Alumno[] | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +28,10 @@ export function AsistenciaApp({ api, color }: { api: Cliente; color: string }) {
       setSeccion((s) => s ?? r.data[0]?.id ?? null);
     }).catch(() => setSecciones([]));
   }, [api]);
+  // S37 · «Tomar asistencia» desde una clase de hoy abre esa sección.
+  useEffect(() => {
+    if (seccionInicial) setSeccion(seccionInicial);
+  }, [seccionInicial]);
 
   useEffect(() => {
     if (!seccion) return;
