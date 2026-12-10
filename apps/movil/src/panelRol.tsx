@@ -1,26 +1,21 @@
 import { RefreshControl, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { AsistenciaApp, EstadoConexion, PuertaQrApp } from './academico';
-import { PaseComedorApp } from './comedor';
+import { EstadoConexion } from './academico';
 import { useApp } from './contexto';
 import type { PestanasParams } from './navegacionLogica';
-import { EnfermeriaApp, RecorridoApp } from './personal';
-import { PorteriaApp } from './porteria';
 import { useTema } from './tema';
 import { MensajeError } from './ui';
 import { BannerAnuncio, Cabecera, Hoja, Pantalla, Vacio } from './vistas';
 
 /**
- * Inicio de los grupos que se rehacen en S38–S39 (operación y oficina): las funciones de su rol, como hasta
- * ahora, con la cabecera y el perfil nuevos. Familia, alumno y docente tienen sus propias pantallas.
+ * Inicio de oficina hasta que se rehaga en S39 (resumen de dirección). Familia, alumno, docente y operación
+ * (S38, operacionApp.tsx) tienen sus propias pantallas.
  */
 export function PanelRol() {
   const nav = useNavigation<BottomTabNavigationProp<PestanasParams>>();
-  const { api, colegio, color, grupo, aviso, estado, vista, refrescar } = useApp();
+  const { colegio, color, aviso, estado, vista, refrescar } = useApp();
   const { c, f } = useTema();
-  const roles = colegio.roles;
-  const tiene = (...r: string[]) => roles.some((x) => r.includes(x));
   return (
     <Pantalla cabecera={<Cabecera subtitulo={vista?.bienvenida} alPerfil={() => nav.navigate('perfil')} />}
       refresco={<RefreshControl refreshing={false} onRefresh={refrescar} tintColor={c.acento} colors={[c.acento]} />}>
@@ -28,18 +23,10 @@ export function PanelRol() {
       {colegio.estado === 'suspendido' && <MensajeError>El acceso del colegio está pausado. Comunícate con el colegio.</MensajeError>}
       <EstadoConexion color={color} />
       <BannerAnuncio />
-      {grupo === 'operacion' && tiene('docente', 'tutor', 'auxiliar', 'coordinador') && <AsistenciaApp api={api} color={color} />}
-      {grupo === 'operacion' && tiene('auxiliar', 'porteria') && <PuertaQrApp api={api} color={color} />}
-      {grupo === 'operacion' && tiene('porteria') && <PorteriaApp api={api} color={color} />}
-      {grupo === 'operacion' && tiene('conductor', 'movilidad') && <RecorridoApp api={api} color={color} />}
-      {grupo === 'operacion' && tiene('enfermeria') && <EnfermeriaApp api={api} color={color} />}
-      {grupo === 'operacion' && tiene('comedor', 'nutricionista') && <PaseComedorApp api={api} color={color} />}
-      {grupo === 'oficina' && (
-        <Hoja>
-          <Text style={{ color: c.texto, ...f(17, '700') }}>Hola, {estado.usuario.nombres}</Text>
-          <Vacio texto="Tu trabajo diario está en la web del colegio. Aquí recibes los avisos y puedes configurarlos en tu perfil." />
-        </Hoja>
-      )}
+      <Hoja>
+        <Text style={{ color: c.texto, ...f(17, '700') }}>Hola, {estado.usuario.nombres}</Text>
+        <Vacio texto="Tu trabajo diario está en la web del colegio. Aquí recibes los avisos y puedes configurarlos en tu perfil." />
+      </Hoja>
     </Pantalla>
   );
 }

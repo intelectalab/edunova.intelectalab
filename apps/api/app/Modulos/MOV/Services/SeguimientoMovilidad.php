@@ -72,6 +72,9 @@ class SeguimientoMovilidad
                     'latitud' => (float) $recorrido->ultima_latitud, 'longitud' => (float) $recorrido->ultima_longitud, 'posicion_at' => $recorrido->ultima_posicion_at,
                     'distancia_m' => $dist !== null ? (int) round($dist) : null, 'llegada_min' => $dist !== null ? (int) ceil($dist / 1000 / $vel * 60) : null,
                     'mapa_url' => self::mapa((float) $recorrido->ultima_latitud, (float) $recorrido->ultima_longitud),
+                    // S38 · Las últimas posiciones para dibujar el camino en el mapa de la app (de la más antigua a la última).
+                    'trazo' => DB::table('mov_posiciones')->where('mov_recorrido_id', $recorrido->id)->orderByDesc('registrado_at')->limit(40)->get(['latitud', 'longitud'])
+                        ->reverse()->map(fn ($p) => [(float) $p->latitud, (float) $p->longitud])->values()->all(),
                 ];
             }
 
@@ -79,6 +82,7 @@ class SeguimientoMovilidad
                 'asignacion_id' => (int) $a->id, 'alumno_id' => (int) $a->alumno_id, 'alumno' => $a->alumno, 'ruta' => $a->ruta, 'turno' => $a->turno, 'placa' => $a->placa,
                 'paradero' => $a->paradero, 'hora_estimada' => $a->hora_estimada ? substr((string) $a->hora_estimada, 0, 5) : null,
                 'paradero_mapa_url' => $a->latitud !== null ? self::mapa((float) $a->latitud, (float) $a->longitud) : null,
+                'paradero_ubicacion' => $a->latitud !== null ? ['latitud' => (float) $a->latitud, 'longitud' => (float) $a->longitud] : null,
                 'recorrido' => $recorrido ? ['estado' => $recorrido->estado, 'sentido' => $recorrido->sentido, 'iniciado_at' => $recorrido->iniciado_at, 'finalizado_at' => $recorrido->finalizado_at] : null,
                 'en_vivo' => $vivo, 'bitacora' => $eventos,
             ];
@@ -108,7 +112,7 @@ class SeguimientoMovilidad
             $familias = DB::table('alumno_apoderado as aa')->join('apoderados as ap', 'ap.id', '=', 'aa.apoderado_id')->whereIn('aa.alumno_id', $alumnos)->whereNotNull('ap.user_id')->pluck('ap.user_id')->unique()->all();
             DB::table('mov_avisos_cercania')->insertOrIgnore(['institucion_id' => ContextoInstitucion::requerido(), 'mov_recorrido_id' => $recorridoId, 'mov_paradero_id' => $p->id]);
             if ($familias) {
-                $this->notificador->enviar($familias, ['app'], 'movilidad', 'La movilidad está llegando', "Está a menos de 500 m del paradero {$p->nombre}.", ['pantalla' => 'inicio']);
+                $this->notificador->enviar($familias, ['app'], 'movilidad', 'La movilidad está llegando', "Está a menos de 500 m del paradero {$p->nombre}.", ['pantalla' => 'movilidad']);
                 $n++;
             }
         }

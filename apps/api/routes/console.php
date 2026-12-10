@@ -5,6 +5,7 @@ use App\Modulos\BIB\Services\Biblioteca;
 use App\Modulos\CAL\Services\Tutoria;
 use App\Modulos\COM\Services\Comunicados;
 use App\Modulos\COM\Services\LibroReclamaciones;
+use App\Modulos\COM\Services\Mensajeria;
 use App\Modulos\Compartido\ContextoInstitucion;
 use App\Modulos\Compartido\Correo\CorreoDePrueba;
 use App\Modulos\Compartido\Correo\CorreoTransaccional;
@@ -102,8 +103,17 @@ Artisan::command('com:programados', function () {
             return app(Comunicados::class)->enviarProgramados();
         });
     }
-    $this->info("Destinatarios: {$n}");
-})->purpose('Envía los comunicados programados que ya vencieron');
+    // S38 · Mensajes de la familia escritos fuera del horario: el aviso sale cuando se entregan.
+    $m = 0;
+    foreach (DB::connection('plataforma')->table('mensajes')->whereNull('avisado_at')->where('entregar_at', '<=', now())->distinct()->pluck('institucion_id') as $inst) {
+        $m += DB::transaction(function () use ($inst) {
+            ContextoInstitucion::fijar((int) $inst);
+
+            return app(Mensajeria::class)->avisarEntregados();
+        });
+    }
+    $this->info("Destinatarios: {$n} · Mensajes avisados: {$m}");
+})->purpose('Envía los comunicados programados y avisa los mensajes entregados fuera de horario');
 Artisan::command('com:recordatorios', function () {
     foreach (DB::connection('plataforma')->table('instituciones')->whereIn('estado', ['activo', 'implementacion'])->pluck('id') as $inst) {
         DB::transaction(function () use ($inst) {

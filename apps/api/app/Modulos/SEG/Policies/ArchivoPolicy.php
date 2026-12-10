@@ -5,6 +5,7 @@ namespace App\Modulos\SEG\Policies;
 use App\Models\User;
 use App\Modulos\SEG\Models\Archivo;
 use App\Modulos\SEG\Services\Autorizacion;
+use Illuminate\Support\Facades\DB;
 
 /**
  * EDUN-42 · Quién descarga un archivo del colegio activo (el RLS ya impide ver los de otro).
@@ -25,6 +26,10 @@ class ArchivoPolicy
             return true;
         }
 
-        return $archivo->subido_por === $usuario->id || $this->autorizacion->tiene($usuario, 'seg.archivos.confidenciales');
+        // S38 · La foto de un mensaje la ve quien participa en esa conversación.
+        $deSuConversacion = DB::table('mensajes as m')->join('conversacion_participantes as p', 'p.conversacion_id', '=', 'm.conversacion_id')
+            ->where('m.archivo_id', $archivo->id)->where('p.user_id', $usuario->id)->where(fn ($q) => $q->where('m.entregar_at', '<=', now())->orWhere('m.autor_id', $usuario->id))->exists();
+
+        return $archivo->subido_por === $usuario->id || $deSuConversacion || $this->autorizacion->tiene($usuario, 'seg.archivos.confidenciales');
     }
 }
