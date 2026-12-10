@@ -1,123 +1,81 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'config.dart';
+import 'nucleo/sesion.dart';
+import 'pantallas/acceso.dart';
+import 'pantallas/app_rol.dart';
+import 'tema/paleta.dart';
 import 'tema/tema.dart';
-import 'tema/tokens.dart';
 
-// Base de la app de Edunova en Flutter. Por ahora muestra la marca
-// y confirma que llega al servidor; el ingreso y la navegación por rol llegan en F1.
+// App de Edunova en Flutter: una sola app para todos los colegios, con el logo y el color del colegio activo.
 
-void main() => runApp(const EdunovaApp());
+void main() => runApp(const ProviderScope(child: EdunovaApp()));
 
-class EdunovaApp extends StatelessWidget {
-  const EdunovaApp({super.key, this.comprobar = comprobarServidor});
-
-  /// Cómo se consulta el estado del servidor (las pruebas lo reemplazan).
-  final Future<EstadoServidor> Function() comprobar;
+class EdunovaApp extends ConsumerStatefulWidget {
+  const EdunovaApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Edunova',
-    debugShowCheckedModeBanner: false,
-    theme: temaEdunova(),
-    home: Bienvenida(comprobar: comprobar),
-  );
+  ConsumerState<EdunovaApp> createState() => _EdunovaAppState();
 }
 
-enum EstadoServidor { consultando, enLinea, conProblemas, sinConexion }
-
-/// Consulta GET /salud de la API: «ok» si la base, Redis y la cola responden.
-Future<EstadoServidor> comprobarServidor() async {
-  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
-  try {
-    final r = await (await cliente.getUrl(Uri.parse('$apiUrl/salud'))).close().timeout(const Duration(seconds: 10));
-    final cuerpo = jsonDecode(await r.transform(utf8.decoder).join()) as Map<String, dynamic>;
-    return r.statusCode == 200 && cuerpo['estado'] == 'ok' ? EstadoServidor.enLinea : EstadoServidor.conProblemas;
-  } on Exception {
-    return EstadoServidor.sinConexion;
-  } finally {
-    cliente.close();
-  }
-}
-
-class Bienvenida extends StatefulWidget {
-  const Bienvenida({super.key, required this.comprobar});
-
-  final Future<EstadoServidor> Function() comprobar;
-
-  @override
-  State<Bienvenida> createState() => _BienvenidaState();
-}
-
-class _BienvenidaState extends State<Bienvenida> {
-  EstadoServidor _estado = EstadoServidor.consultando;
+class _EdunovaAppState extends ConsumerState<EdunovaApp> {
+  AppLifecycleListener? _ciclo;
 
   @override
   void initState() {
     super.initState();
-    _consultar();
+    // Lo que el colegio cambie en la web (color, logo, módulos, roles, vista de la app) llega al volver al frente.
+    _ciclo = AppLifecycleListener(onResume: () => ref.read(sesionProvider.notifier).refrescar());
   }
 
-  Future<void> _consultar() async {
-    setState(() => _estado = EstadoServidor.consultando);
-    final e = await widget.comprobar();
-    if (mounted) setState(() => _estado = e);
+  @override
+  void dispose() {
+    _ciclo?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final (texto, color) = switch (_estado) {
-      EstadoServidor.consultando => ('Consultando el servidor…', Tokens.texto2),
-      EstadoServidor.enLinea => ('Conectado con el servidor', Tokens.limaTinta),
-      EstadoServidor.conProblemas => ('El servidor responde con problemas', Tokens.ambar),
-      EstadoServidor.sinConexion => ('Sin conexión con el servidor', Tokens.rojo),
-    };
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 40),
-              Row(
-                children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/imagenes/logo.png', width: 64, height: 64)),
-                  const SizedBox(width: 16),
-                  Text('Edunova', style: estilo(30, peso: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text('Estamos preparando la nueva app. Muy pronto podrás ingresar con tu DNI o correo.', style: estilo(17, color: Tokens.texto2)),
-              const SizedBox(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(_estado == EstadoServidor.enLinea ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, color: color),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          texto,
-                          key: const Key('estado'),
-                          style: estilo(16, peso: FontWeight.w600, color: color),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (_estado != EstadoServidor.consultando) FilledButton(onPressed: _consultar, child: const Text('Volver a consultar')),
-            ],
-          ),
-        ),
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    final fase = ref.watch(sesionProvider.select((s) => s.fase));
+    return MaterialApp(
+      title: 'Edunova',
+      debugShowCheckedModeBanner: false,
+      theme: temaEdunova(
+        acento: c.acento,
+        sobreAcento: c.sobreAcento,
+        fondo: c.fondo,
+        tarjeta: c.tarjeta,
+        texto: c.texto,
+        borde: c.borde,
+        oscuro: tema.acc.contraste,
       ),
+      // Letra grande: se suma a la que la persona ya eligió en el teléfono.
+      builder: (context, hijo) {
+        final mq = MediaQuery.of(context);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          // Íconos de la barra de estado claros sobre el fondo negro del alto contraste.
+          value: tema.acc.contraste ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: MediaQuery(
+            data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(100) / 100 * tema.acc.escala)),
+            child: hijo!,
+          ),
+        );
+      },
+      home: switch (fase) {
+        Fase.cargando => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        Fase.ingreso => const Ingreso(),
+        Fase.dosPasos => const DosPasos(),
+        Fase.configurarDosPasos => const AvisoSesion(
+          titulo: 'Activa la verificación en dos pasos',
+          texto: 'Tu rol la exige. Actívala primero en la web del colegio (Mi perfil y seguridad) y luego vuelve a ingresar aquí.',
+        ),
+        Fase.sinColegio => const AvisoSesion(titulo: 'Sin colegio asignado', texto: 'Tu cuenta aún no está vinculada a un colegio. Comunícate con el colegio.'),
+        Fase.elegirColegio => const ElegirColegio(),
+        Fase.inicio => const AppRol(),
+      },
     );
   }
 }

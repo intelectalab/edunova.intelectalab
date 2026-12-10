@@ -12,3 +12,12 @@ flutter build apk --release --dart-define=API_URL=https://edunova.intelectalab.c
 - Colores: `lib/tema/tokens.dart` se genera desde `packages/tokens/tokens.json` con `dart run tool/generar_tokens.dart`
   (el CI falla si no está al día).
 - Letras: Lexend y Source Sans 3 en `assets/fuentes` (licencia OFL).
+
+## Estructura
+
+- `lib/logica`: reglas sin Flutter, portadas de la app de React Native con sus mismas pruebas (pestañas por rol,
+  marca del colegio, vista de la app, avisos, letra grande y contraste).
+- `lib/nucleo`: cliente de la API (`dio`, errores de Laravel en mensajes legibles), sesión y preferencias con
+  Riverpod, y lo que se usa del teléfono (token en el llavero seguro, huella o rostro).
+- `lib/pantallas` y `lib/widgets`: ingreso, recuperar contraseña, dos pasos, elegir colegio, pestañas por rol y perfil.
+- `test/apoyo.dart`: servidor y teléfono falsos para probar la sesión y las pantallas sin red.
