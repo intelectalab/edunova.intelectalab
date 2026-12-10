@@ -15,7 +15,9 @@ import { AulaAlumno, AvisosAlumno, InicioAlumno, NotasAlumno } from './alumnoApp
 import { AsistenciaDocente, ConductaDocente, InicioDocente, RevisarDocente } from './docenteApp';
 import { AcademicoFamilia, AvisosFamilia, InicioFamilia, PagosFamilia, ServicioFamilia } from './familiaApp';
 import { colorDeMarca, textoSobre } from './marca';
-import { grupoInicial, gruposDe, pestanaDeAviso, pestanasDe, type Grupo, type Pestana, type PestanasParams, type RaizParams } from './navegacionLogica';
+import { BandejaMensajes, ConversacionPantalla } from './mensajes';
+import { grupoInicial, gruposDe, pestanasDe, rutaDeAviso, type Grupo, type Pestana, type PestanasParams, type RaizParams } from './navegacionLogica';
+import { FuncionOperacionPantalla, InicioOperacion } from './operacionApp';
 import { PanelRol } from './panelRol';
 import { PerfilPantalla } from './perfil';
 import { TemaProvider, useTema } from './tema';
@@ -111,11 +113,16 @@ function Rutas({ grupo, destino }: { grupo: Grupo; destino: Destino }) {
   const { colegio } = useApp();
   const pestanas = pestanasDe(grupo, colegio.modulos);
 
-  // Tocar un aviso abre su pestaña (también si la app estaba cerrada: espera a que la navegación esté lista).
+  // Tocar un aviso abre su pestaña, la conversación o la movilidad (también si la app estaba cerrada:
+  // espera a que la navegación esté lista).
   useEffect(() => {
     if (!lista || !destino.origen) return;
-    ref.navigate('pestanas', { screen: pestanaDeAviso(destino.origen, pestanas) });
-  }, [lista, destino, ref, pestanas]);
+    const r = rutaDeAviso(destino.origen, destino.id, grupo, colegio.modulos);
+    if (r.tipo === 'conversacion') ref.navigate('conversacion', { id: r.id });
+    else if (r.tipo === 'mensajes') ref.navigate('mensajes');
+    else if (r.tipo === 'servicio') ref.navigate('servicio', { clave: r.clave });
+    else ref.navigate('pestanas', { screen: r.pestana });
+  }, [lista, destino, ref, grupo, colegio.modulos]);
 
   return (
     <>
@@ -125,6 +132,9 @@ function Rutas({ grupo, destino }: { grupo: Grupo; destino: Destino }) {
       <Raiz.Navigator screenOptions={{ headerShown: false }}>
         <Raiz.Screen name="pestanas">{() => <Pestanas grupo={grupo} pestanas={pestanas} />}</Raiz.Screen>
         <Raiz.Screen name="servicio" component={ServicioFamilia} />
+        <Raiz.Screen name="mensajes" component={BandejaMensajes} />
+        <Raiz.Screen name="conversacion" component={ConversacionPantalla} />
+        <Raiz.Screen name="operacion" component={FuncionOperacionPantalla} />
       </Raiz.Navigator>
     </NavigationContainer>
     </>
@@ -139,11 +149,12 @@ const TEMA_FUENTES = {
   heavy: { fontFamily: 'System', fontWeight: '800' as const },
 };
 
-// Pantalla de cada pestaña según el grupo (lo que falta cae en el panel del rol hasta S38–S39).
+// Pantalla de cada pestaña según el grupo (oficina usa el panel del rol hasta S39).
 const PANTALLAS: Partial<Record<Grupo, Partial<Record<Pestana, ComponentType>>>> = {
   familia: { inicio: InicioFamilia, pagos: PagosFamilia, academico: AcademicoFamilia, avisos: AvisosFamilia },
   alumno: { inicio: InicioAlumno, aula: AulaAlumno, notas: NotasAlumno, avisos: AvisosAlumno },
   docente: { inicio: InicioDocente, asistencia: AsistenciaDocente, revisar: RevisarDocente, conducta: ConductaDocente },
+  operacion: { inicio: InicioOperacion },
 };
 
 function pantallaDe(grupo: Grupo, p: Pestana): ComponentType {

@@ -92,9 +92,10 @@ class ComunicacionController
 
     public function iniciarConversacion(Request $request): JsonResponse
     {
-        $d = $request->validate(['alumno_id' => ['required', 'integer'], 'rol' => ['required', Rule::in(['tutor', 'direccion'])], 'asunto' => ['required', 'string', 'max:200'],
-            'mensaje' => ['required', 'string', 'max:5000'], 'archivo_id' => ['nullable', 'integer']], ['asunto.required' => 'Escribe el asunto.', 'mensaje.required' => 'Escribe el mensaje.']);
-        $id = $this->mensajeria->iniciar($request->user(), (int) $d['alumno_id'], $d['rol'], $d['asunto'], $d['mensaje'], $d['archivo_id'] ?? null);
+        $d = $request->validate(['alumno_id' => ['required', 'integer'], 'rol' => ['required', Rule::in(['tutor', 'docente', 'direccion'])], 'con' => ['nullable', 'required_if:rol,docente', 'integer'],
+            'asunto' => ['required', 'string', 'max:200'], 'mensaje' => ['required', 'string', 'max:5000'], 'archivo_id' => ['nullable', 'integer']],
+            ['asunto.required' => 'Escribe el asunto.', 'mensaje.required' => 'Escribe el mensaje.', 'con.required_if' => 'Elige el docente.']);
+        $id = $this->mensajeria->iniciar($request->user(), (int) $d['alumno_id'], $d['rol'], $d['asunto'], $d['mensaje'], $d['archivo_id'] ?? null, isset($d['con']) ? (int) $d['con'] : null);
 
         return response()->json($this->mensajeria->ver($id, $request->user()), 201);
     }
@@ -106,8 +107,9 @@ class ComunicacionController
 
     public function enviarMensaje(Request $request, int $conversacion): JsonResponse
     {
-        $d = $request->validate(['contenido' => ['required', 'string', 'max:5000'], 'archivo_id' => ['nullable', 'integer']], ['contenido.required' => 'Escribe el mensaje.']);
-        $r = $this->mensajeria->enviar($conversacion, $request->user(), $d['contenido'], $d['archivo_id'] ?? null);
+        // S38 · Una foto puede ir sola, sin texto.
+        $d = $request->validate(['contenido' => ['nullable', 'required_without:archivo_id', 'string', 'max:5000'], 'archivo_id' => ['nullable', 'integer']], ['contenido.required_without' => 'Escribe el mensaje.']);
+        $r = $this->mensajeria->enviar($conversacion, $request->user(), $d['contenido'] ?? '', $d['archivo_id'] ?? null);
 
         return response()->json($r + $this->mensajeria->ver($conversacion, $request->user()), 201);
     }

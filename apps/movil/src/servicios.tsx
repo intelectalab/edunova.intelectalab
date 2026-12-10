@@ -1,44 +1,84 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { Cliente } from './api';
+import { MapaMovilidad } from './mapa';
+import { senalVieja, textoLlegada } from './mapaLogica';
 import { distanciaLegible } from './serviciosLogica';
+import { TONOS, useTema } from './tema';
+import { Enlace, Hoja, Insignia, TituloHoja, Vacio } from './vistas';
 import { Boton, Campo, colores, estilos, MensajeError } from './ui';
 import { leerFecha } from './fechas';
 
-type Hijo = { asignacion_id: number; alumno: string; ruta: string; placa: string | null; paradero: string; hora_estimada: string | null; recorrido: { estado: string } | null; en_vivo: { distancia_m: number | null; llegada_min: number | null; mapa_url: string; posicion_at: string } | null; bitacora: { tipo: string; ocurrido_at: string }[] };
+type Hijo = {
+  asignacion_id: number; alumno: string; ruta: string; placa: string | null; paradero: string; hora_estimada: string | null; turno: string | null;
+  paradero_ubicacion: { latitud: number; longitud: number } | null; paradero_mapa_url: string | null;
+  recorrido: { estado: string; sentido: string | null } | null;
+  en_vivo: { latitud: number; longitud: number; distancia_m: number | null; llegada_min: number | null; mapa_url: string; posicion_at: string | null; trazo?: [number, number][] } | null;
+  bitacora: { tipo: string; ocurrido_at: string }[];
+};
 type Ficha = { grupo_sanguineo: string | null; seguro: string | null; alergias: string | null; condiciones: string | null; medicacion: string | null; contacto_emergencia: string | null; telefono_emergencia: string | null };
-const EVENTO: Record<string, string> = { subio: 'subió', bajo: 'bajó', no_subio: 'no subió' };
+const EVENTO: Record<string, string> = { subio: 'Subió a la movilidad', bajo: 'Bajó de la movilidad', no_subio: 'No subió' };
 const hora = (iso: string) => leerFecha(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
 
-/** EDUN-166 · La familia sigue la movilidad: llegada estimada, mapa del teléfono y bitácora (se actualiza cada 20 s). */
-export function MovilidadFamiliaApp({ api, color }: { api: Cliente; color: string }) {
-  const [hijos, setHijos] = useState<Hijo[]>([]);
+/**
+ * EDUN-166 / S38 (MOV-H06) · La familia sigue la movilidad: la unidad en vivo en el mapa con su paradero,
+ * la llegada estimada, el aviso si la unidad no envía señal y la bitácora del día (se actualiza cada 20 s).
+ */
+export function MovilidadFamiliaApp({ api }: { api: Cliente; color: string }) {
+  const [hijos, setHijos] = useState<Hijo[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const cargar = useCallback(() => {
-    api.pedir<{ data: Hijo[] }>('/familia/movilidad').then((r) => setHijos(r.data)).catch(() => undefined);
+    api.pedir<{ data: Hijo[] }>('/familia/movilidad').then((r) => { setHijos(r.data); setError(null); })
+      .catch((e) => setError(e instanceof Error ? e.message : 'No se pudo actualizar la movilidad.'));
   }, [api]);
   useEffect(() => {
     cargar();
     const t = setInterval(cargar, 20000);
     return () => clearInterval(t);
   }, [cargar]);
-  if (!hijos.length) return null;
+  if (!hijos) return error ? <MensajeError>{error}</MensajeError> : null;
+  if (!hijos.length) return <Hoja><TituloHoja icono="bus-outline" titulo="Movilidad" /><Vacio texto="Tus hijos no tienen una ruta de movilidad asignada." /></Hoja>;
   return (
-    <View style={estilos.tarjeta}>
-      <Text style={estilos.etiqueta}>Movilidad</Text>
-      {hijos.map((h) => (
-        <View key={h.asignacion_id} style={{ gap: 4, paddingVertical: 6 }}>
-          <Text style={{ color: colores.texto, fontWeight: '600' }}>{h.alumno} · {h.ruta}{h.placa ? ` (${h.placa})` : ''}</Text>
-          <Text style={estilos.subtitulo}>Paradero {h.paradero}{h.hora_estimada ? ` · ${h.hora_estimada}` : ''}</Text>
-          {h.en_vivo ? (
-            <>
-              <Text style={{ color: '#2e7d32', fontWeight: '600' }}>En camino{h.en_vivo.distancia_m !== null ? `: a ${distanciaLegible(h.en_vivo.distancia_m)}` : ''}{h.en_vivo.llegada_min !== null ? `, llega en unos ${h.en_vivo.llegada_min} min` : ''}</Text>
-              <Boton titulo="Ver en el mapa" borde color={color} alPulsar={() => void Linking.openURL(h.en_vivo!.mapa_url)} />
-            </>
-          ) : <Text style={estilos.subtitulo}>{h.recorrido?.estado === 'finalizado' ? 'El recorrido de hoy terminó.' : 'Todavía no inicia el recorrido.'}</Text>}
-          {h.bitacora.map((e, i) => <Text key={i} style={estilos.subtitulo}>{hora(e.ocurrido_at)} · {EVENTO[e.tipo] ?? e.tipo}</Text>)}
+    <>
+      {hijos.map((h) => <MovilidadHijo key={h.asignacion_id} hijo={h} />)}
+      <MensajeError>{error}</MensajeError>
+    </>
+  );
+}
+
+function MovilidadHijo({ hijo: h }: { hijo: Hijo }) {
+  const { c, f } = useTema();
+  const vivo = h.en_vivo;
+  const unidad = vivo ? { latitud: vivo.latitud, longitud: vivo.longitud } : null;
+  const vieja = vivo ? senalVieja(vivo.posicion_at) : false;
+  const estado = vivo
+    ? { texto: textoLlegada(vivo.distancia_m, vivo.llegada_min), tono: 'bien' as const }
+    : h.recorrido?.estado === 'finalizado' ? { texto: 'Recorrido terminado', tono: 'neutro' as const } : { texto: 'Aún no sale', tono: 'neutro' as const };
+  return (
+    <Hoja>
+      <TituloHoja icono="bus-outline" titulo={h.alumno} derecha={<Insignia texto={estado.texto} tono={estado.tono} />} />
+      <Text style={{ color: c.suave, ...f(14) }}>{h.ruta}{h.placa ? ` · placa ${h.placa}` : ''}</Text>
+      {(unidad || h.paradero_ubicacion) && <MapaMovilidad unidad={unidad} paradero={h.paradero_ubicacion} trazo={vivo?.trazo ?? []} />}
+      <View style={{ gap: 4 }}>
+        <Text style={{ color: c.texto, ...f(15, '600') }}>Paradero {h.paradero}{h.hora_estimada ? ` · pasa a las ${h.hora_estimada}` : ''}</Text>
+        {vivo && vivo.distancia_m !== null && <Text style={{ color: c.texto, ...f(15) }}>La unidad está a {distanciaLegible(vivo.distancia_m)} de tu paradero.</Text>}
+        {vivo && vieja && <Text style={{ color: TONOS.atencion.texto, ...f(14, '600') }}>La unidad no envía su ubicación hace unos minutos; el mapa puede estar atrasado.</Text>}
+        {!vivo && <Text style={{ color: c.suave, ...f(14) }}>{h.recorrido?.estado === 'finalizado' ? 'El recorrido de hoy terminó.' : 'Verás la unidad en el mapa cuando el recorrido empiece. Te avisamos cuando esté cerca.'}</Text>}
+      </View>
+      {h.bitacora.length > 0 && (
+        <View style={{ gap: 6, borderTopWidth: 1, borderColor: c.borde, paddingTop: 10 }}>
+          <Text style={{ color: c.suave, ...f(13, '700') }}>HOY</Text>
+          {h.bitacora.map((e, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name={e.tipo === 'subio' ? 'arrow-up-circle' : e.tipo === 'bajo' ? 'arrow-down-circle' : 'alert-circle'} size={20} color={e.tipo === 'no_subio' ? TONOS.mal.texto : c.acento} />
+              <Text style={{ color: c.texto, ...f(15) }}>{hora(e.ocurrido_at)} · {EVENTO[e.tipo] ?? e.tipo}</Text>
+            </View>
+          ))}
         </View>
-      ))}
-    </View>
+      )}
+      {vivo && <Enlace texto="Abrir en el mapa del teléfono" alPulsar={() => void Linking.openURL(vivo.mapa_url)} />}
+    </Hoja>
   );
 }
 

@@ -10,7 +10,8 @@ import { useApp } from './contexto';
 import { leerFecha } from './fechas';
 import { HorarioDe } from './familiaApp';
 import { fechaDeHoy } from './inicioFamiliaLogica';
-import type { PestanasParams } from './navegacionLogica';
+import { usaMensajes, type PestanasParams } from './navegacionLogica';
+import { AccesoMensajes } from './mensajes';
 import { TONOS, useTema } from './tema';
 import { MensajeError } from './ui';
 import { BannerAnuncio, BotonGrande, Cabecera, Enlace, Hoja, Insignia, Pantalla, Segmentos, TituloHoja, Vacio } from './vistas';
@@ -85,6 +86,8 @@ export function InicioDocente() {
           </Hoja>
         </Pressable>
       )}
+
+      {usaMensajes('docente', colegio.modulos) && <AccesoMensajes />}
 
       {datos && faltan.length > 0 && (
         <Hoja estilo={{ backgroundColor: TONOS.atencion.fondo, borderColor: TONOS.atencion.fondo }}>

@@ -13,13 +13,14 @@ import { EstadoCuentaApp, RatificacionApp } from './familia';
 import { AutorizacionesApp, RecojoApp } from './familiaColegio';
 import { calendarioMes, clasesDelDia, diaInicialHorario, estadoAsistencia, estadoPension, fechaLarga, hoyIso, moverMes, nombreMes, soles, tonoNota, type Horario, type Tono } from './inicioFamiliaLogica';
 import { JustificarApp } from './justificaciones';
-import { serviciosFamilia, tituloServicio, type ClaveServicio, type PestanasParams, type RaizParams, type SeccionAcademico } from './navegacionLogica';
+import { serviciosFamilia, tituloServicio, usaMensajes, type ClaveServicio, type PestanasParams, type RaizParams, type SeccionAcademico } from './navegacionLogica';
 import { ConveniosApp } from './personal';
 import { FichaSaludApp, MenuComedorApp, MovilidadFamiliaApp } from './servicios';
 import { TONOS, useTema } from './tema';
 import { TiendaApp } from './tienda';
 import { ordenInicio, type ClaveTarjeta } from './vistaLogica';
 import { TramitesApp } from './tramites';
+import { AccesoMensajes } from './mensajes';
 import { MensajeError } from './ui';
 import { Acceso, BannerAnuncio, BotonGrande, Cabecera, Enlace, Hoja, Insignia, Pantalla, Segmentos, SelectorHijo, TituloHoja, Vacio, type Icono } from './vistas';
 
@@ -445,13 +446,14 @@ export function HorarioDia({ horario }: { horario: Horario }) {
   );
 }
 
-// ── Avisos: comunicados del hijo (con confirmación) y agenda del colegio.
+// ── Avisos: mensajes con el colegio (S38), comunicados del hijo (con confirmación) y agenda del colegio.
 
 export function AvisosFamilia() {
-  const { api, color } = useApp();
+  const { api, color, colegio } = useApp();
   const { hijo } = useFamilia();
   return (
     <Pantalla cabecera={<CabeceraFamilia titulo="Avisos" />} refresco={useRefresco()}>
+      {usaMensajes('familia', colegio.modulos) && <AccesoMensajes />}
       <SelectorHijo compacto />
       <ComunicadosApp key={hijo?.id} api={api} color={color} alumnoId={hijo?.id} vacio="No hay comunicados para este hijo." />
       <AgendaApp api={api} />

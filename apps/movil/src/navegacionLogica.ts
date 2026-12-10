@@ -34,7 +34,7 @@ export function grupoInicial(roles: string[], guardado: string | null): Grupo {
 
 const con = (modulos: string[] | undefined, ...codigos: string[]) => !modulos || codigos.some((c) => modulos.includes(c));
 
-/** Pestañas del grupo. Familia, alumno y docente tienen su app; operación y oficina se rehacen en S38–S39. */
+/** Pestañas del grupo. Familia, alumno, docente y operación tienen su app; oficina se rehace en S39. */
 export function pestanasDe(grupo: Grupo, modulos: string[] | undefined): Pestana[] {
   switch (grupo) {
     case 'familia':
@@ -57,7 +57,6 @@ const AVISO_A_PESTANA: Record<string, Pestana[]> = {
   aula: ['aula', 'revisar', 'academico'],
   agenda: ['avisos'],
   comunicados: ['avisos'],
-  mensajes: ['avisos'],
   citas: ['avisos'],
   notificaciones: ['avisos'],
   preferencias: ['perfil'],
@@ -72,8 +71,66 @@ export function pestanaDeAviso(pantalla: string | undefined, pestanas: Pestana[]
 export type SeccionAcademico = 'notas' | 'asistencia' | 'tareas' | 'horario';
 export type ClaveServicio = 'movilidad' | 'comedor' | 'salud' | 'recojo' | 'autorizaciones' | 'tramites' | 'biblioteca';
 
-/** Rutas de la app: las pestañas y la pantalla de un servicio (se abre encima). */
-export type RaizParams = { pestanas: { screen?: Pestana } | undefined; servicio: { clave: ClaveServicio } };
+/** Rutas de la app: las pestañas y, encima, un servicio, los mensajes, una conversación o una función de operación. */
+export type RaizParams = {
+  pestanas: { screen?: Pestana } | undefined;
+  servicio: { clave: ClaveServicio };
+  mensajes: undefined;
+  conversacion: { id: number };
+  operacion: { clave: ClaveOperacion };
+};
+
+// ── S38 · Mensajes: la familia conversa con el tutor, los docentes de sus hijos y dirección; el docente responde.
+
+/** Quién usa los mensajes en la app (necesita el módulo de comunicación). */
+export function usaMensajes(grupo: Grupo, modulos: string[] | undefined): boolean {
+  return (grupo === 'familia' || grupo === 'docente') && con(modulos, 'COM');
+}
+
+/** Adónde lleva un aviso push: una conversación, la bandeja, la movilidad o una pestaña. */
+export type RutaAviso =
+  | { tipo: 'conversacion'; id: number }
+  | { tipo: 'mensajes' }
+  | { tipo: 'servicio'; clave: ClaveServicio }
+  | { tipo: 'pestana'; pestana: Pestana };
+
+export function rutaDeAviso(pantalla: string | undefined, id: number | undefined, grupo: Grupo, modulos: string[] | undefined): RutaAviso {
+  if (pantalla === 'mensajes' && usaMensajes(grupo, modulos)) return id ? { tipo: 'conversacion', id } : { tipo: 'mensajes' };
+  if (pantalla === 'movilidad' && grupo === 'familia' && con(modulos, 'MOV')) return { tipo: 'servicio', clave: 'movilidad' };
+  return { tipo: 'pestana', pestana: pestanaDeAviso(pantalla, pestanasDe(grupo, modulos)) };
+}
+
+// ── S38 · Inicio de operación: un botón grande por cada función del rol.
+
+export type ClaveOperacion = 'asistencia' | 'puerta' | 'porteria' | 'recorrido' | 'topico' | 'comedor';
+export type FuncionOperacion = { clave: ClaveOperacion; titulo: string; detalle: string; icono: string };
+
+const FUNCIONES: (FuncionOperacion & { roles: string[]; modulo?: string })[] = [
+  { clave: 'puerta', titulo: 'Escanear carné', detalle: 'Llegada en la puerta con el QR', icono: 'qr-code-outline', roles: ['auxiliar', 'porteria'], modulo: 'CAL' },
+  { clave: 'porteria', titulo: 'Recojo y salidas', detalle: 'Quién recoge y salidas anticipadas', icono: 'people-outline', roles: ['porteria'], modulo: 'POR' },
+  { clave: 'recorrido', titulo: 'Iniciar recorrido', detalle: 'Ruta, subidas y bajadas', icono: 'bus-outline', roles: ['conductor', 'movilidad'], modulo: 'MOV' },
+  { clave: 'asistencia', titulo: 'Tomar asistencia', detalle: 'Asistencia de la sección', icono: 'checkbox-outline', roles: ['docente', 'tutor', 'auxiliar', 'coordinador'], modulo: 'CAL' },
+  { clave: 'topico', titulo: 'Atención en tópico', detalle: 'Registrar una atención', icono: 'medkit-outline', roles: ['enfermeria'] },
+  { clave: 'comedor', titulo: 'Pase de comedor', detalle: 'Marcar a quién se sirvió', icono: 'restaurant-outline', roles: ['comedor', 'nutricionista'], modulo: 'COD' },
+];
+
+/** Funciones del inicio de operación según los roles y los módulos encendidos del colegio. */
+export function funcionesOperacion(roles: string[], modulos: string[] | undefined): FuncionOperacion[] {
+  return FUNCIONES.filter((f) => f.roles.some((r) => roles.includes(r)) && (!f.modulo || con(modulos, f.modulo)))
+    .map(({ clave, titulo, detalle, icono }) => ({ clave, titulo, detalle, icono }));
+}
+
+export function funcionOperacion(clave: ClaveOperacion): FuncionOperacion {
+  const { titulo, detalle, icono } = FUNCIONES.find((f) => f.clave === clave)!;
+  return { clave, titulo, detalle, icono };
+}
+
+/** La barra de conexión de operación: siempre visible, con lo que falta enviar. */
+export function textoConexion(enLinea: boolean, pendientes: number, sincronizando: boolean): { texto: string; tono: 'bien' | 'atencion' } {
+  const falta = pendientes === 1 ? '1 registro por enviar' : pendientes > 1 ? `${pendientes} registros por enviar` : 'nada por enviar';
+  if (!enLinea) return { texto: `Sin conexión · ${falta}`, tono: 'atencion' };
+  return { texto: sincronizando ? `En línea · enviando ${falta.replace(' por enviar', '')}…` : `En línea · ${falta}`, tono: pendientes ? 'atencion' : 'bien' };
+}
 export type PestanasParams = {
   inicio: undefined;
   pagos: undefined;

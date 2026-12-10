@@ -60,8 +60,19 @@ class Mensajeria
         $direccion = DB::table('membresias as mb')->join('roles as r', 'r.id', '=', 'mb.rol_id')->join('users as u', 'u.id', '=', 'mb.user_id')
             ->leftJoin('personal as p', 'p.user_id', '=', 'u.id')->whereIn('r.codigo', ['director'])->first(['p.id', 'u.id as user_id', DB::raw("u.nombres || ' ' || u.apellidos as nombre")]);
 
+        // S38 · Los docentes de los cursos de su sección (sin repetir al tutor).
+        $docentes = DB::table('matriculas as m')->join('cargas_docentes as cd', 'cd.seccion_id', '=', 'm.seccion_id')->join('personal as p', 'p.id', '=', 'cd.personal_id')
+            ->join('areas_curriculares as ac', 'ac.id', '=', 'cd.area_curricular_id')
+            ->where('m.alumno_id', $alumnoId)->where('m.estado', 'matriculado')->whereNotNull('p.user_id')
+            ->where('m.anio_escolar_id', DB::table('matriculas')->where('alumno_id', $alumnoId)->where('estado', 'matriculado')->max('anio_escolar_id'))
+            ->orderBy('p.apellidos')->get(['p.id', 'p.user_id', DB::raw("p.nombres || ' ' || p.apellidos as nombre"), 'ac.nombre as curso'])
+            ->groupBy('user_id')->map(fn ($g) => ['rol' => 'docente', 'personal_id' => $g->first()->id, 'user_id' => (int) $g->first()->user_id, 'nombre' => $g->first()->nombre,
+                'curso' => $g->pluck('curso')->unique()->implode(', ')])
+            ->reject(fn ($d) => $tutor && (int) $tutor->user_id === $d['user_id'])->values()->all();
+
         return array_values(array_filter([
             $tutor && $tutor->user_id ? ['rol' => 'tutor', 'personal_id' => $tutor->id, 'user_id' => (int) $tutor->user_id, 'nombre' => $tutor->nombre] : null,
+            ...$docentes,
             $direccion ? ['rol' => 'direccion', 'personal_id' => $direccion->id, 'user_id' => (int) $direccion->user_id, 'nombre' => $direccion->nombre] : null,
         ]));
     }
@@ -70,18 +81,24 @@ class Mensajeria
     {
         return DB::table('conversaciones as c')->join('conversacion_participantes as p', 'p.conversacion_id', '=', 'c.id')->leftJoin('alumnos as a', 'a.id', '=', 'c.alumno_id')
             ->where('p.user_id', $usuario->id)->orderByDesc('c.updated_at')
-            ->select(['c.id', 'c.asunto', 'c.cerrada', 'c.updated_at', 'a.nombres as alumno', 'p.ultimo_leido_at'])
-            ->selectRaw('(select count(*) from mensajes m where m.conversacion_id = c.id and m.autor_id <> p.user_id and m.entregar_at <= ? and (p.ultimo_leido_at is null or m.created_at > p.ultimo_leido_at)) as sin_leer', [now()])
+            ->select(['c.id', 'c.asunto', 'c.cerrada', 'c.updated_at', 'c.alumno_id', 'a.nombres as alumno', 'p.ultimo_leido_at'])
+            // Un mensaje cuenta desde que se entrega (los de fuera del horario llegan después de escritos).
+            ->selectRaw('(select count(*) from mensajes m where m.conversacion_id = c.id and m.autor_id <> p.user_id and m.entregar_at <= ? and (p.ultimo_leido_at is null or m.entregar_at > p.ultimo_leido_at)) as sin_leer', [now()])
+            ->selectRaw("(select case when m.archivo_id is not null and m.contenido = '' then 'Foto' else m.contenido end from mensajes m where m.conversacion_id = c.id and (m.entregar_at <= ? or m.autor_id = p.user_id) order by m.created_at desc limit 1) as ultimo", [now()])
+            ->selectRaw('(select m.autor_id = p.user_id from mensajes m where m.conversacion_id = c.id and (m.entregar_at <= ? or m.autor_id = p.user_id) order by m.created_at desc limit 1) as ultimo_mio', [now()])
             ->selectRaw("(select string_agg(u.nombres || ' ' || u.apellidos, ', ') from conversacion_participantes q join users u on u.id = q.user_id where q.conversacion_id = c.id and q.user_id <> p.user_id) as con")
-            ->get()->map(fn ($c) => (array) $c)->all();
+            ->get()->map(fn ($c) => ['sin_leer' => (int) $c->sin_leer, 'ultimo_mio' => (bool) $c->ultimo_mio] + (array) $c)->all();
     }
 
-    public function iniciar(User $usuario, int $alumnoId, string $rol, string $asunto, string $mensaje, ?int $archivoId): int
+    public function iniciar(User $usuario, int $alumnoId, string $rol, string $asunto, string $mensaje, ?int $archivoId, ?int $con = null): int
     {
         abort_unless(in_array($alumnoId, FamiliaController::alumnosDe((int) $usuario->id), true), 404);
-        $contacto = collect($this->contactosDe($alumnoId))->firstWhere('rol', $rol);
+        // Con un docente hay que decir cuál (user_id); con el tutor o dirección basta el rol.
+        $contacto = collect($this->contactosDe($alumnoId))->first(fn ($c) => $c['rol'] === $rol && ($con === null ? $rol !== 'docente' : $c['user_id'] === $con));
         if (! $contacto) {
-            throw ValidationException::withMessages(['rol' => [$rol === 'tutor' ? 'La sección aún no tiene tutor con cuenta.' : 'No hay dirección disponible.']]);
+            throw ValidationException::withMessages(['rol' => [match ($rol) {
+                'tutor' => 'La sección aún no tiene tutor con cuenta.', 'docente' => 'Ese docente no enseña a tu hijo.', default => 'No hay dirección disponible.',
+            }]]);
         }
 
         return DB::transaction(function () use ($usuario, $alumnoId, $contacto, $asunto, $mensaje, $archivoId) {
@@ -105,13 +122,17 @@ class Mensajeria
         $leidoOtros = $otros->max('ultimo_leido_at');
         $mensajes = DB::table('mensajes as m')->join('users as u', 'u.id', '=', 'm.autor_id')->leftJoin('archivos as a', 'a.id', '=', 'm.archivo_id')->where('m.conversacion_id', $id)
             ->where(fn ($q) => $q->where('m.entregar_at', '<=', now())->orWhere('m.autor_id', $usuario->id))->orderBy('m.created_at')
-            ->get(['m.id', 'm.contenido', 'm.created_at', 'm.entregar_at', 'm.autor_id', 'm.archivo_id', 'a.nombre_original as adjunto', DB::raw("u.nombres || ' ' || u.apellidos as autor")])
-            ->map(fn ($m) => (array) $m + ['mio' => (int) $m->autor_id === (int) $usuario->id, 'leido' => $leidoOtros !== null && $m->created_at <= $leidoOtros,
+            ->get(['m.id', 'm.contenido', 'm.created_at', 'm.entregar_at', 'm.autor_id', 'm.archivo_id', 'a.nombre_original as adjunto', 'a.mime as adjunto_mime', DB::raw("u.nombres || ' ' || u.apellidos as autor")])
+            ->map(fn ($m) => (array) $m + ['mio' => (int) $m->autor_id === (int) $usuario->id, 'leido' => $leidoOtros !== null && $m->entregar_at <= $leidoOtros,
+                'es_imagen' => $m->archivo_id !== null && str_starts_with((string) $m->adjunto_mime, 'image/'),
                 'programado' => Carbon::parse($m->entregar_at)->isFuture()])->all();
         DB::table('conversacion_participantes')->where('id', $yo->id)->update(['ultimo_leido_at' => now()]);
         $c = DB::table('conversaciones')->find($id);
 
-        return ['id' => $id, 'asunto' => $c->asunto, 'cerrada' => $c->cerrada, 'mensajes' => $mensajes, 'horario' => self::horario()];
+        $con = DB::table('users')->whereIn('id', $otros->pluck('user_id'))->get([DB::raw("nombres || ' ' || apellidos as nombre")])->pluck('nombre')->implode(', ');
+        $alumno = $c->alumno_id ? DB::table('alumnos')->where('id', $c->alumno_id)->value('nombres') : null;
+
+        return ['id' => $id, 'asunto' => $c->asunto, 'cerrada' => $c->cerrada, 'con' => $con, 'alumno' => $alumno, 'mensajes' => $mensajes, 'horario' => self::horario()];
     }
 
     public function enviar(int $id, User $usuario, string $contenido, ?int $archivoId): array
@@ -126,15 +147,34 @@ class Mensajeria
         $esFamilia = $this->autorizacion->tieneRol($usuario, 'apoderado') && ! $this->autorizacion->tieneRol($usuario, 'docente', 'tutor', 'director', 'coordinador', 'secretaria', 'psicologia');
         $entrega = $esFamilia ? self::entregaPara(now()) : now();
         DB::table('mensajes')->insert(['institucion_id' => ContextoInstitucion::requerido(), 'conversacion_id' => $id, 'autor_id' => $usuario->id,
-            'contenido' => trim($contenido), 'archivo_id' => $archivoId, 'entregar_at' => $entrega]);
+            'contenido' => trim($contenido), 'archivo_id' => $archivoId, 'entregar_at' => $entrega, 'avisado_at' => $entrega->lessThanOrEqualTo(now()->addMinute()) ? now() : null]);
         DB::table('conversaciones')->where('id', $id)->update(['updated_at' => now()]);
         DB::table('conversacion_participantes')->where('conversacion_id', $id)->where('user_id', $usuario->id)->update(['ultimo_leido_at' => now()]);
         if ($entrega->lessThanOrEqualTo(now()->addMinute())) {
             $otros = DB::table('conversacion_participantes')->where('conversacion_id', $id)->where('user_id', '<>', $usuario->id)->pluck('user_id')->all();
-            $this->notificador->enviar($otros, ['app'], 'comunicados', "Mensaje de {$usuario->nombres}", mb_strimwidth(trim($contenido), 0, 120, '…'), ['pantalla' => 'mensajes', 'id' => $id]);
+            $this->notificador->enviar($otros, ['app'], 'comunicados', "Mensaje de {$usuario->nombres}", self::vistaPrevia($contenido, $archivoId), ['pantalla' => 'mensajes', 'id' => $id]);
         }
 
         return ['entregado' => $entrega->lessThanOrEqualTo(now()->addMinute()), 'entregar_at' => $entrega->toIso8601String()];
+    }
+
+    /** S38 · Aviso push de los mensajes de fuera del horario cuando por fin se entregan (com:programados). */
+    public function avisarEntregados(): int
+    {
+        $pendientes = DB::table('mensajes as m')->join('users as u', 'u.id', '=', 'm.autor_id')->whereNull('m.avisado_at')->where('m.entregar_at', '<=', now())
+            ->orderBy('m.id')->limit(500)->get(['m.id', 'm.conversacion_id', 'm.autor_id', 'm.contenido', 'm.archivo_id', 'u.nombres']);
+        foreach ($pendientes as $m) {
+            $otros = DB::table('conversacion_participantes')->where('conversacion_id', $m->conversacion_id)->where('user_id', '<>', $m->autor_id)->pluck('user_id')->all();
+            $this->notificador->enviar($otros, ['app'], 'comunicados', "Mensaje de {$m->nombres}", self::vistaPrevia($m->contenido, $m->archivo_id), ['pantalla' => 'mensajes', 'id' => (int) $m->conversacion_id]);
+            DB::table('mensajes')->where('id', $m->id)->update(['avisado_at' => now()]);
+        }
+
+        return $pendientes->count();
+    }
+
+    private static function vistaPrevia(string $contenido, ?int $archivoId): string
+    {
+        return trim($contenido) === '' && $archivoId ? 'Te envió una foto.' : mb_strimwidth(trim($contenido), 0, 120, '…');
     }
 
     // ── EDUN-65 · Citas
