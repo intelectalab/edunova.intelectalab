@@ -92,6 +92,12 @@
         },
         "platform": {
             "php": "8.3.0"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-4hy6-m98j-dz9f": "Packagist publica el rango mal (>=12.45.0|<13.27.0 abarca todo); según GHSA-5wcm-3v2w-8362 13.x se corrigió en 13.27.0 y usamos 13.46+.",
+                "PKSA-8qx3-n5y5-vvnd": "Packagist publica el rango mal (<11.44.1|>=12|<12.1.1 abarca todo); según GHSA-78fx-h6xr-vch4 solo afecta hasta 12.1.0."
+            }
         }
     },
     "minimum-stability": "stable",
