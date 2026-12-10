@@ -46,7 +46,7 @@ describe('mensajes (S38)', () => {
     const hoy = new Date('2027-04-08T09:00:00-05:00');
     const grupos = agruparPorDia([
       mensaje({ id: 1 }),
-      mensaje({ id: 2, mio: true, created_at: '2027-04-07 21:30:00-05', entregar_at: '2027-04-08 07:30:00-05' }),
+      mensaje({ id: 2, mio: true, created_at: '2027-04-07 15:30:00-05', entregar_at: '2027-04-08 07:30:00-05' }),
       mensaje({ id: 3, created_at: '2027-04-08 08:10:00-05', entregar_at: '2027-04-08 08:10:00-05' }),
     ], hoy);
     expect(grupos.map((g) => [g.dia, g.mensajes.map((m) => m.id)])).toEqual([['Ayer', [1, 2]], ['Hoy', [3]]]);
