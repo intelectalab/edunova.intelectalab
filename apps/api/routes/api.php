@@ -24,6 +24,7 @@ use App\Modulos\MDL\Http\Controllers\ConectorMoodleController;
 use App\Modulos\MDL\Http\Controllers\MoodleController;
 use App\Modulos\MOB\Http\Controllers\AppAulaController;
 use App\Modulos\MOB\Http\Controllers\AppFamiliaController;
+use App\Modulos\MOB\Http\Controllers\AppOficinaController;
 use App\Modulos\MOB\Http\Controllers\VistaAppController;
 use App\Modulos\MOV\Http\Controllers\AppPersonalController;
 use App\Modulos\MOV\Http\Controllers\ConfiguracionMovilidadController;
@@ -256,6 +257,7 @@ Route::middleware(['auth:sanctum', 'colegio'])->group(function () {
     // S37 · App del alumno y del docente (inicio, horario propio y entregas por revisar).
     Route::get('/app/alumno', [AppAulaController::class, 'alumno'])->middleware('throttle:120,1');
     Route::get('/app/docente', [AppAulaController::class, 'docente'])->middleware('throttle:120,1');
+    Route::get('/app/oficina', [AppOficinaController::class, 'inicio'])->middleware('throttle:120,1');
     Route::get('/mi/horario', [AppAulaController::class, 'miHorario'])->middleware(['modulo:ADM', 'throttle:60,1']);
     Route::get('/aula/por-revisar', [AppAulaController::class, 'porRevisar'])->middleware(['modulo:AUL', 'permiso:aul.tareas.calificar', 'throttle:120,1']);
     Route::get('/familia/alumnos/{alumno}/foto', [AppFamiliaController::class, 'foto'])->whereNumber('alumno')->middleware('throttle:120,1');
