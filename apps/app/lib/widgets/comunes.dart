@@ -97,10 +97,16 @@ class Escudo extends ConsumerWidget {
 
 /// Cabecera de cada pantalla con el logo, el colegio y la persona.
 class Cabecera extends ConsumerWidget {
-  const Cabecera({super.key, this.titulo, this.subtitulo});
+  const Cabecera({super.key, this.titulo, this.subtitulo, this.acciones = const [], this.alVolver});
 
   final String? titulo;
   final String? subtitulo;
+
+  /// Botones a la derecha (avisos sin leer, perfil).
+  final List<Widget> acciones;
+
+  /// Flecha para volver (pantallas que se abren encima de las pestañas).
+  final VoidCallback? alVolver;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,8 +122,16 @@ class Cabecera extends ConsumerWidget {
       padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 12, left: 16, right: 16),
       child: Row(
         children: [
-          const Escudo(tamano: 40),
-          const SizedBox(width: 12),
+          if (alVolver != null)
+            IconButton(
+              onPressed: alVolver,
+              tooltip: 'Volver',
+              icon: Icon(Icons.arrow_back, color: c.acento),
+            )
+          else ...[
+            const Escudo(tamano: 40),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,6 +154,7 @@ class Cabecera extends ConsumerWidget {
               ],
             ),
           ),
+          ...acciones,
         ],
       ),
     );
@@ -391,5 +406,219 @@ class BannerAnuncio extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Etiqueta de color (al día, vencido, nota…).
+class Insignia extends ConsumerWidget {
+  const Insignia(this.texto, this.tono, {super.key});
+
+  final String texto;
+  final Tono tono;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final k = tonos[tono]!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: tema.acc.contraste ? Colors.black : k.fondo,
+        borderRadius: BorderRadius.circular(999),
+        border: tema.acc.contraste ? Border.all(color: Colors.white) : null,
+      ),
+      child: Text(
+        texto,
+        style: tema.f(13, peso: FontWeight.w700, color: tema.acc.contraste ? Colors.white : k.texto),
+      ),
+    );
+  }
+}
+
+/// Color de un tono que se lee también en alto contraste.
+Color colorTono(TemaApp tema, Tono t) => tema.acc.contraste ? tema.c.texto : tonos[t]!.texto;
+
+/// Enlace con flecha al pie de una hoja («Ver todas las notas»).
+class Enlace extends ConsumerWidget {
+  const Enlace(this.texto, {super.key, required this.alPulsar});
+
+  final String texto;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    return Semantics(
+      link: true,
+      child: InkWell(
+        onTap: alPulsar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  texto,
+                  style: tema.f(15, peso: FontWeight.w600, color: tema.c.acento),
+                ),
+              ),
+              Icon(Icons.arrow_forward, size: 18, color: tema.c.acento),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón secundario con borde del color del colegio.
+class BotonBorde extends ConsumerWidget {
+  const BotonBorde({super.key, required this.titulo, required this.alPulsar, this.icono, this.color});
+
+  final String titulo;
+  final VoidCallback? alPulsar;
+  final IconData? icono;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final k = color ?? tema.c.acento;
+    return OutlinedButton(
+      onPressed: alPulsar,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: k,
+        side: BorderSide(color: alPulsar == null ? tema.c.borde : k, width: 1.5),
+        minimumSize: const Size(0, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: tema.f(15, peso: FontWeight.w600),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (icono != null) Icon(icono, size: 20),
+          Flexible(child: Text(titulo, textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Campo de texto con su etiqueta arriba.
+class Campo extends ConsumerWidget {
+  const Campo({
+    super.key,
+    required this.etiqueta,
+    required this.valor,
+    required this.alCambiar,
+    this.lineas = 1,
+    this.teclado,
+    this.pista,
+    this.mayusculas = false,
+  });
+
+  final String etiqueta;
+  final String valor;
+  final ValueChanged<String> alCambiar;
+  final int lineas;
+  final TextInputType? teclado;
+  final String? pista;
+  final bool mayusculas;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(etiqueta, style: tema.f(14, peso: FontWeight.w600)),
+        TextFormField(
+          initialValue: valor,
+          onChanged: alCambiar,
+          minLines: lineas,
+          maxLines: lineas == 1 ? 1 : lineas + 3,
+          keyboardType: teclado ?? (lineas > 1 ? TextInputType.multiline : null),
+          textCapitalization: mayusculas ? TextCapitalization.characters : TextCapitalization.sentences,
+          style: tema.f(16),
+          decoration: InputDecoration(hintText: pista, semanticCounterText: etiqueta),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opciones en fichas para elegir una (hijo, tipo de trámite, quién recoge).
+class Fichas<T> extends ConsumerWidget {
+  const Fichas({super.key, required this.opciones, required this.valor, required this.alElegir});
+
+  final List<(T, String)> opciones;
+  final T? valor;
+  final ValueChanged<T> alElegir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (v, texto) in opciones)
+          Semantics(
+            selected: v == valor,
+            button: true,
+            child: Material(
+              color: v == valor ? c.acento : Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: c.acento),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => alElegir(v),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Text(
+                    texto,
+                    style: tema.f(14, peso: FontWeight.w600, color: v == valor ? c.sobreAcento : c.acento),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Fila de texto con un separador arriba (listas dentro de una hoja).
+class Fila extends ConsumerWidget {
+  const Fila({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(temaProvider).c;
+    return Container(
+      padding: const EdgeInsets.only(top: 10),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: c.borde)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: children),
+    );
+  }
+}
+
+/// Abre los enlaces fuera de la app; las pruebas lo reemplazan para ver qué se abrió.
+Future<bool> Function(Uri) lanzador = (u) => launchUrl(u, mode: LaunchMode.externalApplication);
+
+/// Abre un enlace (pago, PDF, documento) en el navegador o la app que corresponda.
+Future<void> abrirEnlace(String url) async {
+  if (!await lanzador(Uri.parse(url))) {
+    throw const ErrorApi('No se pudo abrir el enlace en el teléfono.', 0);
   }
 }
