@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../logica/navegacion.dart';
+import '../nucleo/familia.dart';
 import '../nucleo/sesion.dart';
 import '../tema/paleta.dart';
 import '../widgets/comunes.dart';
+import 'familia/academico.dart';
+import 'familia/avisos.dart';
+import 'familia/inicio.dart';
+import 'familia/pagos.dart';
 import 'perfil.dart';
 
 // Navegación según el rol: pestañas inferiores por grupo. Quien tiene varios roles elige el modo en Perfil.
@@ -47,11 +52,16 @@ class _Pestanas extends ConsumerStatefulWidget {
 }
 
 class _PestanasState extends ConsumerState<_Pestanas> {
-  var _actual = Pestana.inicio;
+  /// Cada pestaña se arma la primera vez que se abre (y luego conserva su estado).
+  final _abiertas = <Pestana>{};
 
-  Widget _pantalla(Pestana p) => switch (p) {
-    Pestana.perfil => const PerfilPantalla(),
-    Pestana.inicio => InicioProvisional(grupo: widget.grupo),
+  Widget _pantalla(Pestana p) => switch ((widget.grupo, p)) {
+    (_, Pestana.perfil) => const PerfilPantalla(),
+    (Grupo.familia, Pestana.inicio) => const InicioFamilia(),
+    (Grupo.familia, Pestana.pagos) => const PagosFamilia(),
+    (Grupo.familia, Pestana.academico) => const AcademicoFamilia(),
+    (Grupo.familia, Pestana.avisos) => const AvisosFamilia(),
+    (_, Pestana.inicio) => InicioProvisional(grupo: widget.grupo),
     _ => Proximamente(pestana: p),
   };
 
@@ -59,17 +69,19 @@ class _PestanasState extends ConsumerState<_Pestanas> {
   Widget build(BuildContext context) {
     final c = ref.watch(temaProvider).c;
     final pestanas = widget.pestanas;
-    final indice = pestanas.contains(_actual) ? pestanas.indexOf(_actual) : 0;
+    final actual = ref.watch(pestanaProvider);
+    final indice = pestanas.contains(actual) ? pestanas.indexOf(actual) : 0;
+    _abiertas.add(pestanas[indice]);
     return Scaffold(
       backgroundColor: c.fondo,
-      body: IndexedStack(index: indice, children: [for (final p in pestanas) _pantalla(p)]),
+      body: IndexedStack(index: indice, children: [for (final p in pestanas) _abiertas.contains(p) ? _pantalla(p) : const SizedBox.shrink()]),
       // Las etiquetas de las pestañas no crecen con la letra grande: no caben y se cortan.
       bottomNavigationBar: MediaQuery.withNoTextScaling(
         child: NavigationBar(
           selectedIndex: indice,
           backgroundColor: c.tarjeta,
           indicatorColor: c.suaveAcento,
-          onDestinationSelected: (i) => setState(() => _actual = pestanas[i]),
+          onDestinationSelected: (i) => ref.read(pestanaProvider.notifier).abrir(pestanas[i]),
           destinations: [
             for (final p in pestanas)
               NavigationDestination(

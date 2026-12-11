@@ -28,7 +28,7 @@ Future<void> abrir(WidgetTester t, TelefonoFalso tel, ServidorFalso srv) async {
 Map<String, Object?> vista() => {
   'marca': {'nombre': 'IEP Los Andes', 'color_primario': '#047857', 'tiene_logo': false},
   'bienvenida': 'Bienvenidos al año escolar',
-  'tarjetas': <String>[],
+  'tarjetas': ['pension', 'asistencia', 'notas', 'tareas', 'comunicado', 'banner', 'servicios'],
   'servicios_ocultos': <String>[],
   'banner': {'titulo': 'Feria de ciencias', 'texto': 'Este viernes', 'tiene_imagen': false},
   'version': 2,
@@ -74,15 +74,19 @@ void main() {
     expect(srv.pedidos.single.data, {'usuario': '12345678'});
   });
 
-  testWidgets('la familia ve sus pestañas, el saludo, la bienvenida y el anuncio del colegio', (t) async {
-    final srv = ServidorFalso({'GET /auth/yo': (_) => (200, sesion(activo: colegio())), 'GET /app/vista': (_) => (200, vista())});
+  testWidgets('la familia ve sus pestañas, la bienvenida y el anuncio del colegio', (t) async {
+    final srv = ServidorFalso({
+      'GET /auth/yo': (_) => (200, sesion(activo: colegio())),
+      'GET /app/vista': (_) => (200, vista()),
+      'GET /app/familia': (_) => (200, {'hijos': <Object>[], 'comunicados_sin_leer': 0, 'modulos': <String>[]}),
+    });
     await abrir(t, TelefonoFalso()..token = 'T1', srv);
     for (final p in ['Inicio', 'Pagos', 'Académico', 'Avisos', 'Perfil']) {
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(p)), findsOneWidget);
     }
-    expect(find.text('Hola, Ana'), findsOneWidget);
     expect(find.text('Bienvenidos al año escolar'), findsOneWidget);
     expect(find.text('Feria de ciencias'), findsOneWidget);
+    expect(find.text('Tu cuenta aún no tiene hijos vinculados. Comunícate con secretaría del colegio.'), findsOneWidget);
   });
 
   testWidgets('en el perfil cambia de modo, agranda la letra y cierra sesión', (t) async {

@@ -14,7 +14,16 @@ class Marca {
 }
 
 class Colegio {
-  const Colegio({required this.id, required this.nombre, this.slug = '', this.roles = const [], this.permisos = const [], this.modulos, this.marca});
+  const Colegio({
+    required this.id,
+    required this.nombre,
+    this.slug = '',
+    this.roles = const [],
+    this.permisos = const [],
+    this.modulos,
+    this.marca,
+    this.estado,
+  });
 
   factory Colegio.desde(Json j) => Colegio(
     id: (j['id'] as num).toInt(),
@@ -24,6 +33,7 @@ class Colegio {
     permisos: textos(j['permisos']),
     modulos: textosONulo(j['modulos']),
     marca: j['marca'] == null ? null : Marca.desde(mapa(j['marca'])),
+    estado: j['estado'] as String?,
   );
 
   final int id;
@@ -35,6 +45,9 @@ class Colegio {
   /// Módulos encendidos del colegio (null si la API no los mandó: se asumen todos).
   final List<String>? modulos;
   final Marca? marca;
+
+  /// «suspendido» cuando el colegio tiene el acceso pausado.
+  final String? estado;
 }
 
 class Usuario {
