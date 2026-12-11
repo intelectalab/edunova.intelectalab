@@ -66,7 +66,12 @@ class CabeceraRol extends ConsumerWidget {
         IconButton(
           tooltip: 'Perfil',
           onPressed: () => pestana.abrir(Pestana.perfil),
-          icon: Icon(Icons.account_circle_outlined, color: c.texto),
+          // Como el kit: círculo del color del colegio con la persona.
+          icon: CircleAvatar(
+            radius: 16,
+            backgroundColor: c.acento,
+            child: Icon(Icons.person, size: 18, color: c.sobreAcento),
+          ),
         ),
       ],
     );
@@ -237,34 +242,38 @@ class Acceso extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = ref.watch(temaProvider);
     final c = tema.c;
-    return Material(
-      color: c.tarjeta,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: c.borde),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: alPulsar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-          child: Column(
-            spacing: 8,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: c.suaveAcento, borderRadius: BorderRadius.circular(12)),
-                child: Icon(icono, size: 22, color: c.acento),
-              ),
-              Text(
-                titulo,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: tema.f(13, peso: FontWeight.w600),
-              ),
-            ],
+    // Como las tarjetas: blanca con sombra suave; en alto contraste, con borde.
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radioHoja), boxShadow: tema.acc.contraste ? null : sombraHoja),
+      child: Material(
+        color: c.tarjeta,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radioHoja),
+          side: tema.acc.contraste ? BorderSide(color: c.borde) : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radioHoja),
+          onTap: alPulsar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(
+              spacing: 8,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: c.suaveAcento, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icono, size: 22, color: c.acento),
+                ),
+                Text(
+                  titulo,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: tema.f(13, peso: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -82,7 +82,8 @@ class _PestanasState extends ConsumerState<_Pestanas> {
 
   @override
   Widget build(BuildContext context) {
-    final c = ref.watch(temaProvider).c;
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
     final pestanas = widget.pestanas;
     final actual = ref.watch(pestanaProvider);
     final indice = pestanas.contains(actual) ? pestanas.indexOf(actual) : 0;
@@ -92,19 +93,35 @@ class _PestanasState extends ConsumerState<_Pestanas> {
       body: IndexedStack(index: indice, children: [for (final p in pestanas) _abiertas.contains(p) ? _pantalla(p) : const SizedBox.shrink()]),
       // Las etiquetas de las pestañas no crecen con la letra grande: no caben y se cortan.
       bottomNavigationBar: MediaQuery.withNoTextScaling(
-        child: NavigationBar(
-          selectedIndex: indice,
-          backgroundColor: c.tarjeta,
-          indicatorColor: c.suaveAcento,
-          onDestinationSelected: (i) => ref.read(pestanaProvider.notifier).abrir(pestanas[i]),
-          destinations: [
-            for (final p in pestanas)
-              NavigationDestination(
-                icon: Icon(_iconos[p]!.$2, color: c.suave),
-                selectedIcon: Icon(_iconos[p]!.$1, color: c.acento),
-                label: p.titulo,
+        child: DecoratedBox(
+          // Como el kit: barra blanca separada por una sombra hacia arriba; la pestaña abierta en el color del colegio.
+          decoration: BoxDecoration(
+            border: tema.acc.contraste ? Border(top: BorderSide(color: c.borde)) : null,
+            boxShadow: tema.acc.contraste ? null : const [BoxShadow(color: Color(0x0A000000), blurRadius: 12, offset: Offset(0, -2))],
+          ),
+          child: NavigationBar(
+            selectedIndex: indice,
+            backgroundColor: c.tarjeta,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: c.acento.withAlpha(0x1F),
+            height: 68,
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (estados) => tema.f(
+                12,
+                peso: estados.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+                color: estados.contains(WidgetState.selected) ? c.acento : c.suave,
               ),
-          ],
+            ),
+            onDestinationSelected: (i) => ref.read(pestanaProvider.notifier).abrir(pestanas[i]),
+            destinations: [
+              for (final p in pestanas)
+                NavigationDestination(
+                  icon: Icon(_iconos[p]!.$2, color: c.suave),
+                  selectedIcon: Icon(_iconos[p]!.$1, color: c.acento),
+                  label: p.titulo,
+                ),
+            ],
+          ),
         ),
       ),
     );

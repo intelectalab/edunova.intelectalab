@@ -68,28 +68,79 @@ class InicioAlumno extends ConsumerWidget {
         if (datos == null && !r.hasError) const Vacio('Cargando…'),
         if (datos != null && a == null) const Hoja(children: [Vacio('Tu cuenta aún no está vinculada a una matrícula. Comunícate con secretaría.')]),
         if (a != null) ...[
-          Hoja(
-            children: [
-              Row(
-                spacing: 14,
-                children: [
-                  FotoAlumno(hijo: a, tamano: 60),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text('¡${saludo(hoy)}, ${a.nombres.split(' ').first}!', style: tema.f(21, peso: FontWeight.w700)),
-                        if (a.seccion != null)
-                          Text(
-                            a.seccion!,
-                            style: tema.f(15, peso: FontWeight.w600, color: c.acento),
-                          ),
-                        Text(fechaDeHoy(hoy), style: tema.f(14, color: c.suave)),
-                      ],
+          // Lo memorable del inicio: el saludo en una tarjeta en el tono del colegio (como el kit).
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tema.acc.contraste ? c.tarjeta : null,
+              gradient: tema.acc.contraste
+                  ? null
+                  : LinearGradient(
+                      colors: [Color.alphaBlend(c.acento.withAlpha(0x1C), c.tarjeta), c.tarjeta],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+              borderRadius: BorderRadius.circular(radioHoja),
+              border: tema.acc.contraste ? Border.all(color: c.borde) : null,
+              boxShadow: tema.acc.contraste ? null : sombraHoja,
+            ),
+            child: Row(
+              spacing: 14,
+              children: [
+                FotoAlumno(hijo: a, tamano: 64),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text('¡${saludo(hoy)}, ${a.nombres.split(' ').first}!', style: tema.f(23, peso: FontWeight.w700)),
+                      if (a.seccion != null)
+                        Text(
+                          a.seccion!,
+                          style: tema.f(15, peso: FontWeight.w600, color: c.acento),
+                        ),
+                      Row(
+                        spacing: 6,
+                        children: [
+                          Icon(Icons.calendar_today_outlined, size: 15, color: c.suave),
+                          Flexible(
+                            child: Text(fechaDeHoy(hoy), style: tema.f(14, color: c.suave)),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          // Accesos rápidos a lo que el alumno más abre.
+          Row(
+            spacing: 10,
+            children: [
+              if (datos!.modulos.contains('AUL'))
+                Expanded(
+                  child: Acceso(icono: Icons.school_outlined, titulo: 'Mis cursos', alPulsar: () => ref.read(pestanaProvider.notifier).abrir(Pestana.aula)),
+                ),
+              Expanded(
+                child: Acceso(
+                  icono: Icons.chrome_reader_mode_outlined,
+                  titulo: 'Mis notas',
+                  alPulsar: () {
+                    ref.read(seccionAcademicoProvider.notifier).elegir(SeccionAcademico.notas);
+                    ref.read(pestanaProvider.notifier).abrir(Pestana.notas);
+                  },
+                ),
+              ),
+              Expanded(
+                child: Acceso(
+                  icono: Icons.schedule,
+                  titulo: 'Horario',
+                  alPulsar: () {
+                    ref.read(seccionAcademicoProvider.notifier).elegir(SeccionAcademico.horario);
+                    ref.read(pestanaProvider.notifier).abrir(Pestana.notas);
+                  },
+                ),
               ),
             ],
           ),
@@ -107,7 +158,7 @@ class InicioAlumno extends ConsumerWidget {
                   ),
               ],
             ),
-          if (datos!.modulos.contains('AUL'))
+          if (datos.modulos.contains('AUL'))
             Hoja(
               children: [
                 TituloHoja(
@@ -236,7 +287,7 @@ class ClaseLinea extends ConsumerWidget {
             spacing: 8,
             children: [
               Text('$inicio – $fin', style: tema.f(13, color: c.suave)),
-              if (enCurso) const Insignia('En curso', Tono.bien),
+              if (enCurso) const Insignia('En curso ahora', Tono.bien),
             ],
           ),
           Text(titulo, style: tema.f(17, peso: FontWeight.w700)),

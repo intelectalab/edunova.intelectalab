@@ -73,12 +73,66 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
   }
 
   Widget _asistencia(TemaApp tema, Hijo hijo) {
+    final c = tema.c;
     final a = estadoAsistencia(hijo.asistenciaHoy);
+    final hoy = hijo.asistenciaHoy;
     final porcentaje = hijo.porcentajeMes;
+    // Como el kit: el estado en una ficha y, si ya marcó, la hora y dónde se registró en dos recuadros.
+    Widget recuadro(String etiqueta, Widget valor, [Widget? pie]) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: c.acento.withAlpha(0x0F), borderRadius: BorderRadius.circular(10)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(etiqueta, style: tema.f(13, color: c.suave)),
+            valor,
+            ?pie,
+          ],
+        ),
+      ),
+    );
     return Hoja(
       children: [
-        TituloHoja(icono: Icons.fingerprint, titulo: 'Asistencia de hoy', derecha: Insignia(a.texto, a.tono)),
-        Text(a.detalle, style: tema.f(15, color: tema.c.suave)),
+        TituloHoja(icono: Icons.fingerprint, titulo: 'Asistencia de hoy', derecha: Insignia(hoy == null ? a.texto : '${hoy.estado} · ${a.texto}', a.tono)),
+        if (hoy?.hora != null && (hoy!.estado == 'P' || hoy.estado == 'T'))
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                recuadro(
+                  'Hora de ingreso',
+                  Text.rich(
+                    TextSpan(
+                      text: hoy.hora,
+                      style: tema.f(26, peso: FontWeight.w700),
+                      children: [
+                        TextSpan(
+                          text: ' h',
+                          style: tema.f(14, color: c.suave),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    spacing: 4,
+                    children: [
+                      Icon(hoy.estado == 'P' ? Icons.alarm_on : Icons.alarm, size: 16, color: colorTono(tema, a.tono)),
+                      Text(
+                        hoy.estado == 'P' ? 'A tiempo' : 'Tarde',
+                        style: tema.f(13, peso: FontWeight.w600, color: colorTono(tema, a.tono)),
+                      ),
+                    ],
+                  ),
+                ),
+                recuadro('Registro', Text(lugarRegistro(hijo.origenAsistencia), style: tema.f(16, peso: FontWeight.w600))),
+              ],
+            ),
+          )
+        else
+          Text(a.detalle, style: tema.f(15, color: c.suave)),
         Enlace(
           porcentaje != null ? 'Ver récord del mes (${porcentaje.round()} %)' : 'Ver récord del mes',
           alPulsar: () => _academico(SeccionAcademico.asistencia),
@@ -92,12 +146,16 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
     final libreta = hijo.libreta;
     return Hoja(
       children: [
-        const TituloHoja(icono: Icons.chrome_reader_mode_outlined, titulo: 'Notas recientes'),
+        TituloHoja(
+          icono: Icons.chrome_reader_mode_outlined,
+          titulo: 'Notas recientes',
+          derecha: libreta != null ? Text(libreta.periodo, style: tema.f(13, color: c.suave)) : null,
+        ),
         if (hijo.notasRecientes.isEmpty) const Vacio('Aún no hay notas registradas este periodo.'),
         for (final n in hijo.notasRecientes)
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: c.suaveAcento, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: c.acento.withAlpha(0x0F), borderRadius: BorderRadius.circular(10)),
             child: Row(
               spacing: 12,
               children: [
@@ -106,19 +164,30 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      Text(n.area, style: tema.f(16, peso: FontWeight.w700)),
-                      Text(n.actividad, maxLines: 1, overflow: TextOverflow.ellipsis, style: tema.f(14)),
+                      Text(n.area, style: tema.f(17, peso: FontWeight.w700)),
+                      Text(n.actividad, maxLines: 1, overflow: TextOverflow.ellipsis, style: tema.f(15)),
                       Text('Prof. ${n.docente}', style: tema.f(13, color: c.suave)),
                     ],
                   ),
                 ),
-                Insignia(n.valor, tonoNota(n.valor)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 4,
+                  children: [
+                    Insignia(n.valor, tonoNota(n.valor)),
+                    if (nivelNota(n.valor) case final nivel?)
+                      Text(
+                        nivel,
+                        style: tema.f(12, peso: FontWeight.w600, color: colorTono(tema, tonoNota(n.valor))),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
         if (libreta != null)
-          BotonGrande(
-            titulo: 'Ver libreta · ${libreta.periodo}',
+          BotonTono(
+            titulo: 'Ver libreta completa',
             icono: Icons.description_outlined,
             alPulsar: () => ejecutar(() async => abrirEnlace((await api.pedirMapa('/familia/libretas/${libreta.id}'))['url'] as String)),
           ),
@@ -173,14 +242,15 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
           ),
         ),
         if (k.requiereConfirmacion && k.confirmadoAt == null)
-          BotonGrande(
-            titulo: 'Confirmar lectura',
+          BotonTono(
+            titulo: enviando ? 'Un momento…' : 'Confirmar lectura',
             icono: Icons.check,
-            cargando: enviando,
-            alPulsar: () => ejecutar(() async {
-              await api.pedir('/familia/comunicados/${k.id}', metodo: 'POST', cuerpo: {'confirmar': true});
-              ref.invalidate(familiaProvider);
-            }),
+            alPulsar: enviando
+                ? null
+                : () => ejecutar(() async {
+                    await api.pedir('/familia/comunicados/${k.id}', metodo: 'POST', cuerpo: {'confirmar': true});
+                    ref.invalidate(familiaProvider);
+                  }),
           ),
         Enlace(
           hijo.comunicadosSinLeer > 1 ? 'Ver comunicados (${hijo.comunicadosSinLeer} sin leer)' : 'Ver comunicados',
@@ -279,7 +349,7 @@ class TarjetaPension extends ConsumerWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('Por pagar', style: tema.f(13, color: c.suave)),
+                Text('Total a pagar', style: tema.f(13, color: c.suave)),
                 Text(
                   soles(p.saldo),
                   style: tema.f(26, peso: FontWeight.w800, color: c.acento),

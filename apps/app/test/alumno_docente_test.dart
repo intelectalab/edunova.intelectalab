@@ -215,6 +215,8 @@ void main() {
     });
     await abrir(t, srv);
     await bajarHasta(t, find.text('Iniciar cuestionario'));
+    await t.ensureVisible(find.text('Iniciar cuestionario'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Iniciar cuestionario'));
     await esperar(t);
     await t.tap(find.text('Cuestionario: Fracciones'));

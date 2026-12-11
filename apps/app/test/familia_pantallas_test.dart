@@ -100,10 +100,13 @@ void main() {
     expect(find.text('Matriculado 2026'), findsOneWidget);
     expect(find.text('Pensión de noviembre'), findsOneWidget);
     expect(find.text('S/ 350.00'), findsOneWidget);
-    expect(find.text('Presente'), findsOneWidget);
-    expect(find.text('Ingresó a las 07:22 h, a tiempo.'), findsOneWidget);
-    expect(find.text('Matemática'), findsOneWidget);
+    // La asistencia como el kit: el estado en una ficha, la hora y dónde se registró.
+    expect(find.text('P · Presente'), findsOneWidget);
+    expect(find.text('07:22 h', findRichText: true), findsOneWidget);
+    expect(find.text('A tiempo'), findsOneWidget);
+    expect(find.text('Puerta, con el carné'), findsOneWidget);
     await t.scrollUntilVisible(find.text('2 tareas pendientes'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Destacado', skipOffstage: false), findsOneWidget);
     // Los servicios del colegio que tiene encendidos: solo portería (recojo).
     await t.scrollUntilVisible(find.text('Recojo y salidas'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Servicios del colegio'), findsOneWidget);
@@ -201,6 +204,9 @@ void main() {
       'GET /familia/justificaciones': (_) => (200, {'data': <Object>[]}),
     });
     await abrir(t, srv);
+    await t.scrollUntilVisible(find.text('Ver récord del mes (95 %)'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Ver récord del mes (95 %)'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Ver récord del mes (95 %)'));
     await esperar(t);
     expect(find.text('Asistencia del mes: 90 %', findRichText: true), findsOneWidget);
@@ -250,6 +256,8 @@ void main() {
     });
     await abrir(t, srv);
     await t.scrollUntilVisible(find.text('Recojo y salidas'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Recojo y salidas'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Recojo y salidas'));
     await esperar(t);
     await t.tap(find.text('Salida anticipada'));
