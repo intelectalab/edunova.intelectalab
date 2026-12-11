@@ -6,6 +6,8 @@ import '../nucleo/familia.dart';
 import '../nucleo/sesion.dart';
 import '../tema/paleta.dart';
 import '../widgets/comunes.dart';
+import 'alumno.dart';
+import 'docente.dart';
 import 'familia/academico.dart';
 import 'familia/avisos.dart';
 import 'familia/inicio.dart';
@@ -61,6 +63,14 @@ class _PestanasState extends ConsumerState<_Pestanas> {
     (Grupo.familia, Pestana.pagos) => const PagosFamilia(),
     (Grupo.familia, Pestana.academico) => const AcademicoFamilia(),
     (Grupo.familia, Pestana.avisos) => const AvisosFamilia(),
+    (Grupo.alumno, Pestana.inicio) => const InicioAlumno(),
+    (Grupo.alumno, Pestana.aula) => const AulaAlumno(),
+    (Grupo.alumno, Pestana.notas) => const NotasAlumno(),
+    (Grupo.alumno, Pestana.avisos) => const AvisosAlumno(),
+    (Grupo.docente, Pestana.inicio) => const InicioDocente(),
+    (Grupo.docente, Pestana.asistencia) => const AsistenciaDocente(),
+    (Grupo.docente, Pestana.revisar) => const RevisarDocente(),
+    (Grupo.docente, Pestana.conducta) => const ConductaDocente(),
     (_, Pestana.inicio) => InicioProvisional(grupo: widget.grupo),
     _ => Proximamente(pestana: p),
   };

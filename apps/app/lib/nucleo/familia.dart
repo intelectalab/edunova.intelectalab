@@ -79,3 +79,19 @@ class SeccionNotifier extends Notifier<SeccionAcademico> {
 
   void elegir(SeccionAcademico s) => state = s;
 }
+
+// ── Alumno y docente: el inicio abre un curso del aula o la asistencia de una sección.
+
+/// Valor que una pantalla pide a otra (se limpia al usarlo).
+class Pedido extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void fijar(int? v) => state = v;
+}
+
+/// Curso del aula que se abre desde el inicio del alumno (tarea o cuestionario pendiente).
+final cursoAulaProvider = NotifierProvider<Pedido, int?>(Pedido.new);
+
+/// Sección cuya asistencia se toma desde el inicio del docente.
+final seccionAsistenciaProvider = NotifierProvider<Pedido, int?>(Pedido.new);
