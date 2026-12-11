@@ -42,6 +42,27 @@ void main() {
       ]);
     });
 
+    test('nombra el nivel de logro de la nota y dónde se registró la asistencia', () {
+      expect(['AD', 'a', 'B', 'C', '19', '15', '12', '08', 'x'].map(nivelNota), [
+        'Destacado',
+        'Esperado',
+        'En proceso',
+        'En inicio',
+        'Destacado',
+        'Esperado',
+        'En proceso',
+        'En inicio',
+        null,
+      ]);
+      expect(['qr', 'movil', 'offline', 'web', null].map(lugarRegistro), [
+        'Puerta, con el carné',
+        'Lista del docente',
+        'Lista del docente',
+        'Registro del colegio',
+        'Colegio',
+      ]);
+    });
+
     test('escribe fechas en castellano', () {
       expect(fechaLarga('2026-11-30', '2026-11-20'), '30 de noviembre');
       expect(fechaLarga('2027-03-01', '2026-11-20'), '1 de marzo de 2027');

@@ -196,6 +196,7 @@ class Hijo {
     this.pension,
     this.asistenciaHoy,
     this.tieneAsistencia = false,
+    this.origenAsistencia,
     this.porcentajeMes,
     this.notasRecientes = const [],
     this.libreta,
@@ -219,6 +220,7 @@ class Hijo {
       pension: j['pension'] is Map ? Pension.desde(mapa(j['pension'])) : null,
       tieneAsistencia: asistencia != null,
       asistenciaHoy: hoy == null ? null : (estado: '${hoy['estado'] ?? ''}', hora: hoy['hora'] as String?),
+      origenAsistencia: hoy?['origen'] as String?,
       porcentajeMes: asistencia?['porcentaje_mes'] == null ? null : numero(asistencia!['porcentaje_mes']),
       notasRecientes: lista(j['notas_recientes']).map(NotaReciente.desde).toList(),
       libreta: libreta == null ? null : (id: entero(libreta['id']) ?? 0, periodo: '${libreta['periodo'] ?? ''}'),
@@ -240,6 +242,9 @@ class Hijo {
 
   /// El colegio lleva asistencia (si no, no se muestra la tarjeta).
   final bool tieneAsistencia;
+
+  /// Cómo se registró hoy: «qr» (carné en la puerta), «movil», «web» u «offline» (lista del docente).
+  final String? origenAsistencia;
   final double? porcentajeMes;
   final List<NotaReciente> notasRecientes;
   final ({int id, String periodo})? libreta;
@@ -299,6 +304,26 @@ Tono tonoNota(String valor) {
   final n = double.tryParse(v);
   if (n == null) return Tono.neutro;
   return n >= 14 ? Tono.bien : (n >= 11 ? Tono.atencion : Tono.mal);
+}
+
+/// Dónde se registró la asistencia de hoy, en palabras de la familia.
+String lugarRegistro(String? origen) => switch (origen) {
+  'qr' => 'Puerta, con el carné',
+  'movil' || 'offline' => 'Lista del docente',
+  'web' => 'Registro del colegio',
+  _ => 'Colegio',
+};
+
+/// Nivel de logro de la nota (escala del Minedu): AD destacado, A esperado, B en proceso, C en inicio.
+String? nivelNota(String valor) {
+  final v = valor.trim().toUpperCase();
+  final n = double.tryParse(v);
+  if (n != null) {
+    if (n >= 18) return 'Destacado';
+    if (n >= 14) return 'Esperado';
+    return n >= 11 ? 'En proceso' : 'En inicio';
+  }
+  return const {'AD': 'Destacado', 'A': 'Esperado', 'B': 'En proceso', 'C': 'En inicio'}[v];
 }
 
 String nombreCorto(String nombres, String apellidos) => '${nombres.trim().split(RegExp(r'\s+')).first} ${apellidos.trim().split(RegExp(r'\s+')).first}'.trim();

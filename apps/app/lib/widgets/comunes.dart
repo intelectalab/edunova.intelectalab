@@ -117,7 +117,8 @@ class Cabecera extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.tarjeta,
-        border: Border(bottom: BorderSide(color: c.borde)),
+        border: tema.acc.contraste ? Border(bottom: BorderSide(color: c.borde)) : null,
+        boxShadow: tema.acc.contraste ? null : const [BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 1))],
       ),
       padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 10, bottom: 12, left: 16, right: 16),
       child: Row(
@@ -201,15 +202,71 @@ class Hoja extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(temaProvider).c;
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         color: c.tarjeta,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.borde),
+        borderRadius: BorderRadius.circular(radioHoja),
+        // Como el kit: tarjeta blanca con una sombra apenas visible; en alto contraste, borde blanco.
+        border: tema.acc.contraste ? Border.all(color: c.borde) : null,
+        boxShadow: tema.acc.contraste ? null : sombraHoja,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children),
+    );
+  }
+}
+
+/// Radio de las tarjetas y su sombra (kit v1.4: rounded-xl y shadow-sm en el azul de la marca).
+const radioHoja = 14.0;
+const sombraHoja = [
+  BoxShadow(color: Color(0x0F1F3D5E), blurRadius: 3, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x0A1F3D5E), blurRadius: 2, offset: Offset(0, 1), spreadRadius: -1),
+];
+
+/// Botón secundario de tono suave (ver la libreta, ver el récord): fondo del color del colegio muy claro.
+class BotonTono extends ConsumerWidget {
+  const BotonTono({super.key, required this.titulo, required this.alPulsar, this.icono});
+
+  final String titulo;
+  final VoidCallback? alPulsar;
+  final IconData? icono;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    return Material(
+      color: tema.acc.contraste ? c.tarjeta : c.acento.withAlpha(0x1F),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: tema.acc.contraste ? BorderSide(color: c.borde) : BorderSide.none,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: alPulsar,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: Text(
+                    titulo,
+                    textAlign: TextAlign.center,
+                    style: tema.f(15, peso: FontWeight.w600, color: c.acento),
+                  ),
+                ),
+                if (icono != null) Icon(icono, size: 18, color: c.acento),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -231,7 +288,7 @@ class TituloHoja extends ConsumerWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: tema.c.suaveAcento, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: tema.c.acento.withAlpha(0x17), borderRadius: BorderRadius.circular(10)),
             child: Icon(icono, size: 20, color: tema.c.acento),
           ),
         Expanded(
