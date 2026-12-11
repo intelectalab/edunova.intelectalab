@@ -25,4 +25,5 @@ flutter build apk --release --dart-define=API_URL=https://edunova.intelectalab.c
   OpenStreetMap; el proveedor de mosaicos se cambia con `--dart-define=MAPA_MOSAICOS=…`).
 - `lib/pantallas/alumno.dart`, `aula.dart` y `docente.dart`: inicio del alumno, aula (lecturas, tareas con foto,
   cuestionarios, encuesta), notas y avisos; inicio del docente, tomar asistencia, revisar entregas y conducta.
+- `lib/pantallas/mensajes.dart`: bandeja, mensaje nuevo de la familia y conversación con fotos (familia y docente).
 - `test/apoyo.dart`: servidor y teléfono falsos para probar la sesión y las pantallas sin red.

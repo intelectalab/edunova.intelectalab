@@ -15,6 +15,7 @@ import 'alumno.dart' show ClaseLinea;
 import 'aula.dart' show EntrarMoodle;
 import 'familia/academico.dart' show HorarioDe;
 import 'familia/piezas.dart';
+import 'mensajes.dart' show AccesoMensajes;
 
 // App del docente (MOB-03): inicio con las clases de hoy, tomar asistencia, revisar entregas del aula con
 // nota y comentario, y conducta con aviso a la familia.
@@ -103,6 +104,7 @@ class _InicioDocenteState extends ConsumerState<InicioDocente> {
                 ),
               ),
             ),
+          if (usaMensajes(Grupo.docente, modulos)) const AccesoMensajes(),
           if (faltan.isNotEmpty && datos.modulos.contains('CAL'))
             Hoja(
               children: [

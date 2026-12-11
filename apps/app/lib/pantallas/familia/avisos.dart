@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../logica/familia.dart';
 import '../../logica/json.dart';
-import '../../logica/navegacion.dart' show Tono;
+import '../../logica/navegacion.dart' show Grupo, Tono, usaMensajes;
 import '../../nucleo/familia.dart';
 import '../../nucleo/sesion.dart';
 import '../../tema/paleta.dart';
 import '../../widgets/comunes.dart';
+import '../mensajes.dart' show AccesoMensajes;
 import 'piezas.dart';
 
 // Avisos de la familia: comunicados del hijo con lectura y confirmación (EDUN-62) y la agenda del
-// colegio (EDUN-64). Los mensajes con el colegio llegan con F4.
+// colegio (EDUN-64), con el acceso a los mensajes con el colegio (S38).
 
 class AvisosFamilia extends ConsumerWidget {
   const AvisosFamilia({super.key});
@@ -23,6 +24,7 @@ class AvisosFamilia extends ConsumerWidget {
       cabecera: const CabeceraFamilia(titulo: 'Avisos'),
       alRecargar: ref.read(sesionProvider.notifier).refrescar,
       children: [
+        if (usaMensajes(Grupo.familia, ref.watch(sesionProvider).colegio?.modulos)) const AccesoMensajes(),
         const SelectorHijo(compacto: true),
         Comunicados(alumnoId: hijo?.id),
         const Agenda(),
