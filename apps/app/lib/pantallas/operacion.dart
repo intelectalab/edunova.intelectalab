@@ -121,6 +121,9 @@ class InicioOperacion extends ConsumerWidget {
     final estado = ref.watch(sesionProvider);
     final colegio = estado.colegio;
     final funciones = funcionesOperacion(colegio?.roles ?? const [], colegio?.modulos);
+    if (funciones.contains(ClaveOperacion.recorrido)) ref.watch(retomarRecorridoProvider);
+    final enCurso = ref.watch(recorridoProvider) != null;
+    final avisoGps = ref.watch(avisoUbicacionProvider);
     return Pantalla(
       cabecera: CabeceraRol(subtitulo: ref.watch(vistaProvider).value?.bienvenida, conAvisos: false),
       alRecargar: ref.read(sesionProvider.notifier).refrescar,
@@ -128,6 +131,12 @@ class InicioOperacion extends ConsumerWidget {
         const BarraConexion(),
         if (colegio?.estado == 'suspendido') const MensajeError('El acceso del colegio está pausado. Comunícate con el colegio.'),
         Text('Hola, ${estado.sesion?.usuario.nombres ?? ''}', style: tema.f(20, peso: FontWeight.w700)),
+        if (enCurso)
+          Text(
+            'Recorrido en curso: la ubicación se comparte con las familias.',
+            style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.bien)),
+          ),
+        if (enCurso && avisoGps != null) MensajeError(avisoGps),
         if (funciones.isEmpty)
           const Hoja(children: [Vacio('Tu rol no tiene funciones en la app con los módulos que usa el colegio. Tu trabajo está en la web.')]),
         for (final fn in funciones)
@@ -616,6 +625,15 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
           BotonGrande(titulo: 'Descargar lista del turno', icono: Icons.download, cargando: enviando, alPulsar: enLinea ? _descargar : null)
         else
           BotonBorde(titulo: 'Actualizar lista del turno', icono: Icons.refresh, alPulsar: enLinea && !enviando ? _descargar : null),
+        // Arriba, para que se vea sin desplazarse (sobre todo el «NO AUTORIZADO»).
+        if (_resultado != null)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _resultado!.texto,
+              style: tema.f(16, peso: FontWeight.w700, color: colorTono(tema, _resultado!.ok ? Tono.bien : Tono.mal)),
+            ),
+          ),
         if (lista_ != null && alumno == null) ...[
           Campo(
             key: ValueKey('q$_campo'),
@@ -705,14 +723,6 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
             }),
           ),
         ],
-        if (_resultado != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _resultado!.texto,
-              style: tema.f(16, peso: FontWeight.w700, color: colorTono(tema, _resultado!.ok ? Tono.bien : Tono.mal)),
-            ),
-          ),
         if (error != null) MensajeError(error),
       ],
     );
@@ -727,6 +737,8 @@ class Recorrido extends ConsumerStatefulWidget {
   @override
   ConsumerState<Recorrido> createState() => _RecorridoState();
 }
+
+const _marcas = {'subio': 'Subió', 'bajo': 'Bajó', 'no_subio': 'No subió'};
 
 class _RecorridoState extends ConsumerState<Recorrido> {
   List<Json>? _rutas;
@@ -761,7 +773,28 @@ class _RecorridoState extends ConsumerState<Recorrido> {
       final sigue = guardado != null && rutas.any((r) => lista(r['recorridos']).any((x) => x['id'] == guardado.recorrido && x['estado'] == 'en_curso'));
       if (sigue) await notificador.iniciar(guardado);
     }
+    await _recuperarMarcas(rutas);
   }
+
+  /// Las marcas ya hechas en el recorrido en curso: las del servidor más las guardadas en el teléfono (sin señal).
+  Future<void> _recuperarMarcas(List<Json> rutas) async {
+    final activo = ref.read(recorridoProvider);
+    if (activo == null) return;
+    final servidor = rutas.expand((r) => lista(r['recorridos'])).where((x) => x['id'] == activo.recorrido).map((x) => x['marcas']).firstOrNull;
+    final local = await ref.read(colaProvider.notifier).leerCifrado(claveMarcasRecorrido);
+    if (!mounted) return;
+    setState(() {
+      if (servidor is Map) servidor.forEach((k, v) => _marcados[int.parse('$k')] = '$v');
+      if (local is Map && local['recorrido'] == activo.recorrido && local['marcas'] is Map) {
+        (local['marcas'] as Map).forEach((k, v) => _marcados[int.parse('$k')] = '$v');
+      }
+    });
+  }
+
+  Future<void> _guardarMarcas(int recorrido) => ref.read(colaProvider.notifier).guardarCifrado(claveMarcasRecorrido, {
+    'recorrido': recorrido,
+    'marcas': {for (final e in _marcados.entries) '${e.key}': e.value},
+  });
 
   Future<void> _iniciar(Json ruta, String sentido) async {
     setState(() => _error = null);
@@ -777,6 +810,7 @@ class _RecorridoState extends ConsumerState<Recorrido> {
     try {
       final r = await ref.read(clienteProvider).pedirMapa('/movilidad/rutas/${ruta['id']}/recorridos', metodo: 'POST', cuerpo: {'sentido': sentido});
       _marcados.clear();
+      await ref.read(colaProvider.notifier).guardarCifrado(claveMarcasRecorrido, null);
       await ref.read(recorridoProvider.notifier).iniciar((recorrido: entero(r['recorrido_id'])!, ruta: entero(ruta['id'])!, sentido: sentido));
     } on ErrorApi catch (e) {
       setState(() => _error = e.mensaje);
@@ -788,6 +822,7 @@ class _RecorridoState extends ConsumerState<Recorrido> {
   Future<void> _marcar(int recorrido, int asignacion, String tipo) async {
     setState(() => _marcados[asignacion] = tipo);
     try {
+      await _guardarMarcas(recorrido);
       await ref.read(colaProvider.notifier).guardarOperacion(Tipo.movEvento, {
         'recorrido_id': recorrido,
         'asignacion_id': asignacion,
@@ -851,6 +886,7 @@ class _RecorridoState extends ConsumerState<Recorrido> {
             'En curso: ${ruta['nombre']}. La ubicación se comparte con las familias (también con la pantalla apagada) hasta que finalices.',
             style: tema.f(15, color: colorTono(tema, Tono.bien)),
           ),
+          if (ref.watch(avisoUbicacionProvider) case final aviso?) MensajeError(aviso),
           if (!enLinea) Text('Sin señal: las marcas y la ubicación se guardan y se envían al volver la conexión.', style: tema.f(14, color: c.suave)),
           for (final a in lista(ruta['alumnos']))
             Fila(
@@ -867,7 +903,10 @@ class _RecorridoState extends ConsumerState<Recorrido> {
                       ),
                     ),
                     if (_marcados[entero(a['asignacion_id'])] case final m?)
-                      Text(m.replaceAll('_', ' '), style: tema.f(14, color: c.suave))
+                      Text(
+                        _marcas[m] ?? m,
+                        style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, m == 'no_subio' ? Tono.mal : Tono.bien)),
+                      )
                     else ...[
                       IconButton.filled(
                         tooltip: '${a['nombres']}: ${activo.sentido == 'vuelta' ? 'bajó' : 'subió'}',
@@ -897,8 +936,23 @@ class _RecorridoState extends ConsumerState<Recorrido> {
             titulo: 'Finalizar recorrido',
             color: colorTono(tema, Tono.mal),
             alPulsar: () async {
+              // Deja de compartir la ubicación con las familias: se confirma para que un toque por error no lo corte.
+              final sigue = await showDialog<bool>(
+                context: context,
+                builder: (contexto) => AlertDialog(
+                  backgroundColor: c.tarjeta,
+                  title: Text('¿Finalizar el recorrido?', style: tema.f(18, peso: FontWeight.w700)),
+                  content: Text('Las familias dejarán de ver la ubicación de la movilidad.', style: tema.f(15)),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(contexto, false), child: const Text('Seguir en ruta')),
+                    FilledButton(onPressed: () => Navigator.pop(contexto, true), child: const Text('Finalizar')),
+                  ],
+                ),
+              );
+              if (sigue != true) return;
               await ref.read(recorridoProvider.notifier).finalizar();
               _marcados.clear();
+              await ref.read(colaProvider.notifier).guardarCifrado(claveMarcasRecorrido, null);
               unawaited(_cargar());
             },
           ),
@@ -955,6 +1009,12 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
       key: ValueKey(_form),
       children: [
         const TituloHoja(icono: Icons.medical_services_outlined, titulo: 'Tópico: atención rápida'),
+        // Arriba, para que se vea sin desplazarse al guardar.
+        if (_mensaje != null)
+          Text(
+            _mensaje!,
+            style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.bien)),
+          ),
         if (!enLinea && alumno == null) ...[
           Text(
             'Sin conexión: registra lo básico. La ficha de salud solo se ve con señal; la familia recibe el aviso al sincronizar.',
@@ -1062,11 +1122,6 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
           ),
           BotonBorde(titulo: 'Cancelar', color: c.suave, alPulsar: _limpiar),
         ],
-        if (_mensaje != null)
-          Text(
-            _mensaje!,
-            style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.bien)),
-          ),
         if (error != null) MensajeError(error),
       ],
     );
@@ -1089,12 +1144,16 @@ class _PaseComedorState extends ConsumerState<PaseComedor> {
   String? _error;
 
   Future<void> _leer(String codigo) async {
-    setState(() => _error = null);
+    // Se borra el resultado anterior: si esta lectura falla, no debe quedar a la vista el de otro alumno.
+    setState(() {
+      _error = null;
+      _resultado = null;
+    });
     try {
       final r = await ref.read(clienteProvider).pedirMapa('/comedor/servidos', metodo: 'POST', cuerpo: {'codigo': codigo, 'origen': 'qr'});
       setState(() => _resultado = r);
     } on ErrorApi catch (e) {
-      setState(() => _error = e.estado == 0 ? 'No se pudo registrar. Revisa la conexión.' : e.mensaje);
+      setState(() => _error = e.estado == 0 ? 'No se registró: el pase de comedor necesita señal. Anótalo y regístralo al volver la conexión.' : e.mensaje);
     }
   }
 

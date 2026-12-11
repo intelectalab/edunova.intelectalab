@@ -57,6 +57,12 @@ it('EDUN-186 · en la puerta se registra la asistencia con el DNI del alumno si 
     expect($l->json('resultados.0.ok'))->toBeTrue()
         ->and(dueno()->table('asistencias')->where('alumno_id', $a['alumno'])->where('fecha', now()->toDateString())->count())->toBe(1);
     enDemo($auxiliar, 'POST', '/asistencia/qr', ['codigo' => '00000001'])->assertUnprocessable()->assertJsonValidationErrors('codigo');
+    // La portería registra el ingreso en la puerta (su permiso es por.ingresos.registrar), también en lote; el comedor no.
+    $b = alumnoFase4();
+    enDemo(personaDemo('porteria'), 'POST', '/asistencias/lote', ['lecturas' => [['id' => 'p1', 'codigo' => $b['dni_alumno'], 'leido_at' => now()->toIso8601String()]]])
+        ->assertOk()->assertJsonPath('resultados.0.ok', true);
+    enDemo(personaDemo('porteria'), 'POST', '/asistencia/qr', ['codigo' => $b['dni_alumno']])->assertOk();
+    enDemo(personaDemo('comedor'), 'POST', '/asistencia/qr', ['codigo' => $b['dni_alumno']])->assertForbidden();
 });
 
 it('EDUN-214 · la portería descarga la lista del turno y solo deja salir con un documento autorizado', function () {
@@ -179,4 +185,31 @@ it('EDUN-163/165 · marcas, posiciones y fin registrados sin señal llegan despu
     expect($p->json('guardadas'))->toBe(2);
     enDemo($conductor, 'POST', "/movilidad/recorridos/$rec/posiciones", ['posiciones' => [['latitud' => -16.38, 'longitud' => -71.54, 'registrado_at' => now()->subMinute()->toIso8601String()]]])->assertUnprocessable();
     enDemo(personaDemo('conductor'), 'POST', '/movilidad/eventos/lote', $lote)->assertOk()->assertJsonPath('resultados.0.ok', false); // otra ruta
+});
+
+it('EDUN-163 · la hora en UTC del teléfono se guarda bien y «mis rutas» devuelve las marcas hechas para no perderlas', function () {
+    $a = alumnoFase4();
+    $db = dueno();
+    $inst = demoId();
+    $conductor = personaDemo('conductor');
+    $cid = $db->table('mov_conductores')->insertGetId(['institucion_id' => $inst, 'nombres' => 'Conductor UTC', 'numero_documento' => (string) random_int(10000000, 99999999), 'rol' => 'conductor', 'user_id' => $conductor->id]);
+    $ruta = $db->table('mov_rutas')->insertGetId(['institucion_id' => $inst, 'nombre' => 'Ruta UTC '.uniqid(), 'turno' => 'manana', 'conductor_id' => $cid]);
+    $paradero = $db->table('mov_paraderos')->insertGetId(['institucion_id' => $inst, 'mov_ruta_id' => $ruta, 'nombre' => 'Esquina', 'orden' => 1]);
+    $asig = $db->table('mov_asignaciones')->insertGetId(['institucion_id' => $inst, 'alumno_id' => $a['alumno'], 'mov_ruta_id' => $ruta, 'mov_paradero_id' => $paradero, 'anio_escolar_id' => $a['anio']]);
+    $rec = enDemo($conductor, 'POST', "/movilidad/rutas/$ruta/recorridos", ['sentido' => 'ida'])->assertCreated()->json('recorrido_id');
+    $db->table('mov_recorridos')->where('id', $rec)->update(['iniciado_at' => now()->subMinutes(30)]);
+
+    // El teléfono manda la hora en UTC («Z»), no en la zona del colegio.
+    $marca = now()->subMinutes(10)->utc();
+    enDemo($conductor, 'POST', '/movilidad/eventos/lote', ['eventos' => [
+        ['id' => 'u1', 'recorrido_id' => $rec, 'asignacion_id' => $asig, 'tipo' => 'subio', 'ocurrido_at' => $marca->format('Y-m-d\TH:i:s.v\Z')],
+    ]])->assertOk()->assertJsonPath('resultados.0.ok', true);
+    expect(abs($marca->diffInSeconds($db->table('mov_eventos')->where('mov_recorrido_id', $rec)->value('ocurrido_at'))))->toBeLessThan(2);
+
+    $hoy = collect(enDemo($conductor, 'GET', '/movilidad/mis-rutas')->assertOk()->json('data'))->firstWhere('id', $ruta);
+    expect($hoy['recorridos'][0]['marcas'])->toBe([(string) $asig => 'subio']);
+
+    $fin = now()->subMinutes(5)->utc();
+    enDemo($conductor, 'POST', "/movilidad/recorridos/$rec/fin", ['finalizado_at' => $fin->format('Y-m-d\TH:i:s.v\Z')])->assertOk();
+    expect(abs($fin->diffInSeconds($db->table('mov_recorridos')->find($rec)->finalizado_at)))->toBeLessThan(2);
 });

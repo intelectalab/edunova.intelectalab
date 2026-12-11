@@ -424,8 +424,8 @@ Route::middleware(['auth:sanctum', 'colegio'])->group(function () {
         Route::get('/asistencia/secciones', [SeguimientoController::class, 'secciones'])->middleware('permiso:cal.asistencia.registrar|cal.asistencia.ver');
         Route::get('/asistencia/secciones/{seccion}', [SeguimientoController::class, 'lista'])->whereNumber('seccion')->middleware('permiso:cal.asistencia.registrar|cal.asistencia.ver');
         Route::put('/asistencia/secciones/{seccion}', [SeguimientoController::class, 'guardar'])->whereNumber('seccion')->middleware(['permiso:cal.asistencia.registrar', 'throttle:120,1']);
-        Route::post('/asistencia/qr', [SeguimientoController::class, 'qr'])->middleware(['permiso:cal.asistencia.registrar', 'throttle:600,1']);
-        Route::post('/asistencias/lote', [SeguimientoController::class, 'loteQr'])->middleware(['permiso:cal.asistencia.registrar', 'throttle:120,1']);
+        Route::post('/asistencia/qr', [SeguimientoController::class, 'qr'])->middleware(['permiso:cal.asistencia.registrar|por.ingresos.registrar', 'throttle:600,1']);
+        Route::post('/asistencias/lote', [SeguimientoController::class, 'loteQr'])->middleware(['permiso:cal.asistencia.registrar|por.ingresos.registrar', 'throttle:120,1']);
         // EDUN-96 · Justificación de inasistencias.
         Route::get('/asistencia/justificaciones', [JustificacionesController::class, 'bandeja'])->middleware('permiso:cal.asistencia.justificar');
         Route::post('/asistencia/justificaciones/{justificacion}', [JustificacionesController::class, 'resolver'])->whereNumber('justificacion')->middleware('permiso:cal.asistencia.justificar');
