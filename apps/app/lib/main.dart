@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'config.dart';
 import 'nucleo/sesion.dart';
 import 'pantallas/acceso.dart';
 import 'pantallas/app_rol.dart';
@@ -64,18 +66,26 @@ class _EdunovaAppState extends ConsumerState<EdunovaApp> {
           ),
         );
       },
-      home: switch (fase) {
-        Fase.cargando => const Scaffold(body: Center(child: CircularProgressIndicator())),
-        Fase.ingreso => const Ingreso(),
-        Fase.dosPasos => const DosPasos(),
-        Fase.configurarDosPasos => const AvisoSesion(
-          titulo: 'Activa la verificación en dos pasos',
-          texto: 'Tu rol la exige. Actívala primero en la web del colegio (Mi perfil y seguridad) y luego vuelve a ingresar aquí.',
-        ),
-        Fase.sinColegio => const AvisoSesion(titulo: 'Sin colegio asignado', texto: 'Tu cuenta aún no está vinculada a un colegio. Comunícate con el colegio.'),
-        Fase.elegirColegio => const ElegirColegio(),
-        Fase.inicio => const AppRol(),
-      },
+      home: !apiSegura(apiUrl, versionFinal: kReleaseMode)
+          ? const AvisoSesion(
+              titulo: 'Versión sin servidor seguro',
+              texto: 'Esta versión de la app no tiene configurada una dirección https. Instala la versión oficial.',
+            )
+          : switch (fase) {
+              Fase.cargando => const Scaffold(body: Center(child: CircularProgressIndicator())),
+              Fase.ingreso => const Ingreso(),
+              Fase.dosPasos => const DosPasos(),
+              Fase.configurarDosPasos => const AvisoSesion(
+                titulo: 'Activa la verificación en dos pasos',
+                texto: 'Tu rol la exige. Actívala primero en la web del colegio (Mi perfil y seguridad) y luego vuelve a ingresar aquí.',
+              ),
+              Fase.sinColegio => const AvisoSesion(
+                titulo: 'Sin colegio asignado',
+                texto: 'Tu cuenta aún no está vinculada a un colegio. Comunícate con el colegio.',
+              ),
+              Fase.elegirColegio => const ElegirColegio(),
+              Fase.inicio => const AppRol(),
+            },
     );
   }
 }

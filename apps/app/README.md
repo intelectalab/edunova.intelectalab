@@ -30,4 +30,8 @@ flutter build apk --release --dart-define=API_URL=https://edunova.intelectalab.c
   (XChaCha20-Poly1305, clave en el llavero) que se envía sola al volver la señal, y la operación: puerta con el QR del
   carné, portería con la lista del turno, recorrido de movilidad con ubicación mientras dura, tópico y comedor.
   Sin señal la app abre con la última sesión, y al cerrar sesión se envía lo pendiente y se borra lo guardado.
+- `lib/pantallas/oficina.dart`: dirección y oficina (asistencia del día, recaudación y deuda vencida, justificaciones y
+  salidas anticipadas por resolver, trámites, conducta y admisión), cada bloque según los permisos de la persona.
+- La versión final solo funciona con una API `https` (`--dart-define=API_URL=…`); en Android no hay copia de seguridad
+  de los datos de la app.
 - `test/apoyo.dart`: servidor y teléfono falsos para probar la sesión y las pantallas sin red.

@@ -1,3 +1,4 @@
+import 'package:edunova_app/config.dart';
 import 'package:edunova_app/logica/accesibilidad.dart';
 import 'package:edunova_app/logica/avisos.dart';
 import 'package:edunova_app/logica/marca.dart';
@@ -163,5 +164,11 @@ void main() {
       expect(Accesibilidad.leer(null), const Accesibilidad());
       expect(Accesibilidad.leer(const Accesibilidad(escala: 1.5).aTexto()).escala, 1.5);
     });
+  });
+
+  test('la versión final solo usa una API https', () {
+    expect(apiSegura('https://api.colegio.pe/api/v1', versionFinal: true), isTrue);
+    expect(apiSegura('http://10.0.2.2:8100/api/v1', versionFinal: true), isFalse);
+    expect(apiSegura('http://10.0.2.2:8100/api/v1', versionFinal: false), isTrue);
   });
 }
