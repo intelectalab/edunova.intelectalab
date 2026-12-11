@@ -149,7 +149,7 @@ void main() {
     await t.scrollUntilVisible(
       find.text('Cerrar sesión'),
       300,
-      scrollable: find.descendant(of: find.byType(PerfilPantalla), matching: find.byType(Scrollable)),
+      scrollable: find.descendant(of: find.byType(PerfilPantalla), matching: find.byType(Scrollable)).first,
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Cerrar sesión'));

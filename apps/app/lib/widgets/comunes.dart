@@ -281,7 +281,7 @@ class TituloHoja extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = ref.watch(temaProvider);
-    return Row(
+    final titular = Row(
       spacing: 10,
       children: [
         if (icono != null)
@@ -297,11 +297,17 @@ class TituloHoja extends ConsumerWidget {
             child: Text(titulo, style: tema.f(18, peso: FontWeight.w700)),
           ),
         ),
-        ?derecha,
+        if (!letraGrande(context)) ?derecha,
       ],
     );
+    // Con letra grande la etiqueta de la derecha baja a su propia línea: así el título no se parte a media palabra.
+    if (derecha == null || !letraGrande(context)) return titular;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [titular, derecha!]);
   }
 }
+
+/// La persona eligió letra grande (en la app o en el teléfono): las filas apretadas pasan a columnas.
+bool letraGrande(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 11.5;
 
 class BotonGrande extends ConsumerWidget {
   const BotonGrande({super.key, required this.titulo, required this.alPulsar, this.icono, this.fondo, this.cargando = false});
@@ -341,7 +347,7 @@ class BotonGrande extends ConsumerWidget {
   }
 }
 
-class Segmentos<T> extends ConsumerWidget {
+class Segmentos<T> extends ConsumerStatefulWidget {
   const Segmentos({super.key, required this.opciones, required this.valor, required this.alCambiar});
 
   final List<(T, String)> opciones;
@@ -349,34 +355,58 @@ class Segmentos<T> extends ConsumerWidget {
   final ValueChanged<T> alCambiar;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Segmentos<T>> createState() => _SegmentosState<T>();
+}
+
+class _SegmentosState<T> extends ConsumerState<Segmentos<T>> {
+  final _elegido = GlobalKey();
+  Object? _mostrado;
+
+  @override
+  Widget build(BuildContext context) {
     final tema = ref.watch(temaProvider);
     final c = tema.c;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final (v, texto) in opciones)
-          Semantics(
-            selected: v == valor,
-            button: true,
-            child: Material(
-              color: v == valor ? c.acento : c.tarjeta,
-              shape: StadiumBorder(side: BorderSide(color: v == valor ? c.acento : c.borde)),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => alCambiar(v),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                  child: Text(
-                    texto,
-                    style: tema.f(14, peso: FontWeight.w600, color: v == valor ? c.sobreAcento : c.texto),
+    // La opción elegida siempre a la vista (p. ej. el bimestre en curso, que suele ser el último).
+    // También al cambiar el tamaño de letra (las opciones se ensanchan).
+    final clave = (widget.valor, MediaQuery.textScalerOf(context).scale(10));
+    if (_mostrado != clave) {
+      _mostrado = clave;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _elegido.currentContext;
+        if (ctx != null && ctx.mounted) {
+          Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: const Duration(milliseconds: 200));
+        }
+      });
+    }
+    // Una sola fila que se desliza (como las pestañas del kit): no se parte en dos líneas.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final (v, texto) in widget.opciones)
+            Semantics(
+              key: v == widget.valor ? _elegido : null,
+              selected: v == widget.valor,
+              button: true,
+              child: Material(
+                color: v == widget.valor ? c.acento : c.tarjeta,
+                shape: StadiumBorder(side: BorderSide(color: v == widget.valor ? c.acento : c.borde)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => widget.alCambiar(v),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    child: Text(
+                      texto,
+                      style: tema.f(14, peso: FontWeight.w600, color: v == widget.valor ? c.sobreAcento : c.texto),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -677,5 +707,53 @@ Future<bool> Function(Uri) lanzador = (u) => launchUrl(u, mode: LaunchMode.exter
 Future<void> abrirEnlace(String url) async {
   if (!await lanzador(Uri.parse(url))) {
     throw const ErrorApi('No se pudo abrir el enlace en el teléfono.', 0);
+  }
+}
+
+/// Una clase del día (como el kit): recuadro de tono suave con la hora, el curso y el docente; la que está en
+/// curso lleva la raya del color del colegio y la ficha «En curso ahora».
+class ClaseLinea extends ConsumerWidget {
+  const ClaseLinea({super.key, required this.inicio, required this.fin, required this.titulo, required this.detalle, this.enCurso = false, this.pie});
+
+  final String inicio;
+  final String fin;
+  final String titulo;
+  final String detalle;
+  final bool enCurso;
+  final Widget? pie;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: tema.acc.contraste ? c.tarjeta : c.acento.withAlpha(enCurso ? 0x1A : 0x0D),
+        borderRadius: BorderRadius.circular(10),
+        border: tema.acc.contraste
+            ? Border.all(color: c.borde, width: enCurso ? 3 : 1)
+            : Border(left: BorderSide(color: enCurso ? c.acento : Colors.transparent, width: 4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Text(
+                '$inicio – $fin',
+                style: tema.f(13, peso: FontWeight.w600, color: enCurso ? c.acento : c.suave),
+              ),
+              if (enCurso) const Insignia('En curso ahora', Tono.bien),
+            ],
+          ),
+          Text(titulo, style: tema.f(17, peso: FontWeight.w700)),
+          Text(detalle, style: tema.f(14, color: c.suave)),
+          ?pie,
+        ],
+      ),
+    );
   }
 }

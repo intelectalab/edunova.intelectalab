@@ -93,23 +93,28 @@ class _AulaCursosState extends ConsumerState<AulaCursos> with Envio {
     final acc = tema.acc;
     final cambiar = ref.read(accesibilidadProvider.notifier).cambiar;
     final siguiente = Accesibilidad.escalas[(Accesibilidad.escalas.indexOf(acc.escala) + 1) % Accesibilidad.escalas.length];
-    return Row(
+    // Dos fichas pequeñas (las mismas preferencias del perfil), sin quitarle espacio al curso.
+    Widget ficha(IconData icono, String texto, VoidCallback alPulsar) => ActionChip(
+      avatar: Icon(icono, size: 18, color: tema.c.acento),
+      label: Text(
+        texto,
+        style: tema.f(14, peso: FontWeight.w600, color: tema.c.acento),
+      ),
+      backgroundColor: tema.c.acento.withAlpha(0x14),
+      side: BorderSide(color: tema.acc.contraste ? tema.c.borde : Colors.transparent),
+      shape: const StadiumBorder(),
+      onPressed: alPulsar,
+    );
+    return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
-        Expanded(
-          child: BotonBorde(
-            titulo: 'Letra ${acc.escala == 1 ? 'normal' : (acc.escala == 1.25 ? 'grande' : 'muy grande')}',
-            icono: Icons.text_increase,
-            alPulsar: () => cambiar(acc.copiar(escala: siguiente)),
-          ),
+        ficha(
+          Icons.text_increase,
+          'Letra ${acc.escala == 1 ? 'normal' : (acc.escala == 1.25 ? 'grande' : 'muy grande')}',
+          () => cambiar(acc.copiar(escala: siguiente)),
         ),
-        Expanded(
-          child: BotonBorde(
-            titulo: acc.contraste ? 'Contraste normal' : 'Alto contraste',
-            icono: Icons.contrast,
-            alPulsar: () => cambiar(acc.copiar(contraste: !acc.contraste)),
-          ),
-        ),
+        ficha(Icons.contrast, acc.contraste ? 'Contraste normal' : 'Alto contraste', () => cambiar(acc.copiar(contraste: !acc.contraste))),
       ],
     );
   }

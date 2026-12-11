@@ -606,28 +606,11 @@ class _HorarioDiaState extends ConsumerState<HorarioDia> {
     );
   }
 
-  Widget _clase(TemaApp tema, Horario h, Clase k, bool enCurso) {
-    final c = tema.c;
-    return Container(
-      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: enCurso ? c.acento : c.borde, width: 4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 2,
-        children: [
-          Row(
-            spacing: 8,
-            children: [
-              Text('${k.inicio} – ${k.fin}', style: tema.f(13, color: c.suave)),
-              if (enCurso) const Insignia('En curso', Tono.bien),
-            ],
-          ),
-          Text(k.area ?? '', style: tema.f(17, peso: FontWeight.w700)),
-          Text('${h.modoDocente ? k.docente : 'Prof. ${k.docente}'}${k.ambiente != null ? ' · ${k.ambiente}' : ''}', style: tema.f(14, color: c.suave)),
-        ],
-      ),
-    );
-  }
+  Widget _clase(TemaApp tema, Horario h, Clase k, bool enCurso) => ClaseLinea(
+    inicio: k.inicio,
+    fin: k.fin,
+    titulo: k.area ?? '',
+    detalle: '${h.modoDocente ? k.docente : 'Prof. ${k.docente}'}${k.ambiente != null ? ' · ${k.ambiente}' : ''}',
+    enCurso: enCurso,
+  );
 }

@@ -259,46 +259,6 @@ class InicioAlumno extends ConsumerWidget {
   }
 }
 
-/// Una clase del día con su hora, resaltada si está en curso.
-class ClaseLinea extends ConsumerWidget {
-  const ClaseLinea({super.key, required this.inicio, required this.fin, required this.titulo, required this.detalle, this.enCurso = false, this.pie});
-
-  final String inicio;
-  final String fin;
-  final String titulo;
-  final String detalle;
-  final bool enCurso;
-  final Widget? pie;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tema = ref.watch(temaProvider);
-    final c = tema.c;
-    return Container(
-      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: enCurso ? c.acento : c.borde, width: 4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 2,
-        children: [
-          Row(
-            spacing: 8,
-            children: [
-              Text('$inicio – $fin', style: tema.f(13, color: c.suave)),
-              if (enCurso) const Insignia('En curso ahora', Tono.bien),
-            ],
-          ),
-          Text(titulo, style: tema.f(17, peso: FontWeight.w700)),
-          Text(detalle, style: tema.f(14, color: c.suave)),
-          ?pie,
-        ],
-      ),
-    );
-  }
-}
-
 enum _SeccionAula { cursos, biblioteca }
 
 final _seccionAulaProvider = NotifierProvider<_SeccionAulaNotifier, _SeccionAula>(_SeccionAulaNotifier.new);
