@@ -21,6 +21,7 @@ import 'sesion.dart';
 const claveRutas = 'edunova.mov.rutas';
 const claveListaPorteria = 'edunova.porteria.lista';
 const claveRecorrido = 'edunova.recorrido.activo';
+const claveMarcasRecorrido = 'edunova.recorrido.marcas';
 const claveSecciones = 'edunova.asistencia.secciones';
 const claveAlumnosSeccion = 'edunova.asistencia.alumnos';
 const _claveLlavero = 'edunova.cola.clave';
@@ -58,12 +59,12 @@ class EstadoCola {
   final bool sincronizando;
   final String? mensaje;
 
-  EstadoCola copiar({bool? enLinea, int? pendientes, List<Operacion>? errores, bool? sincronizando, String? mensaje}) => EstadoCola(
+  EstadoCola copiar({bool? enLinea, int? pendientes, List<Operacion>? errores, bool? sincronizando, String? mensaje, bool sinMensaje = false}) => EstadoCola(
     enLinea: enLinea ?? this.enLinea,
     pendientes: pendientes ?? this.pendientes,
     errores: errores ?? this.errores,
     sincronizando: sincronizando ?? this.sincronizando,
-    mensaje: mensaje ?? this.mensaje,
+    mensaje: sinMensaje ? null : mensaje ?? this.mensaje,
   );
 }
 
@@ -77,8 +78,11 @@ class ColaNotifier extends Notifier<EstadoCola> {
   late final cola.Almacen _almacen = _Preferencias(ref.read(dispositivoProvider));
   Cliente get _api => ref.read(clienteProvider);
 
+  Timer? _borrarMensaje;
+
   @override
   EstadoCola build() {
+    ref.onDispose(() => _borrarMensaje?.cancel());
     // Al pasar de sin conexión a con conexión (o al abrir la app con red) se envía lo pendiente.
     ref.listen(conexionProvider, (_, r) {
       final enLinea = r.value;
@@ -136,14 +140,23 @@ class ColaNotifier extends Notifier<EstadoCola> {
     );
   }
 
-  Future<void> sincronizarAhora() async {
+  /// [avisar] en false cuando solo se envía lo recién registrado con señal (no hay nada «guardado sin conexión»).
+  Future<void> sincronizarAhora({bool avisar = true}) async {
     if (!state.enLinea || ref.read(credencialesProvider).token == null) return;
     state = state.copiar(sincronizando: true);
     try {
       final c = await cifrado();
       final r = await cola.sincronizar(_almacen, c, _envio);
       _reflejar(await cola.leerCola(_almacen, c));
-      if (r.enviados > 0) state = state.copiar(mensaje: 'Se sincronizaron ${r.enviados} registros guardados sin conexión.');
+      if (r.enviados > 0 && avisar) {
+        final m = r.enviados == 1 ? 'Se envió 1 registro guardado sin conexión.' : 'Se enviaron ${r.enviados} registros guardados sin conexión.';
+        state = state.copiar(mensaje: m);
+        // El aviso se va solo: no debe quedar en todas las pantallas.
+        _borrarMensaje?.cancel();
+        _borrarMensaje = Timer(const Duration(seconds: 8), () {
+          if (ref.mounted && state.mensaje == m) state = state.copiar(sinMensaje: true);
+        });
+      }
     } on Object {
       // Lo que no se envió sigue en la cola.
     } finally {
@@ -157,8 +170,9 @@ class ColaNotifier extends Notifier<EstadoCola> {
 
   /// Salidas, marcas de movilidad, posiciones, fin de recorrido y atenciones: se guardan y, con señal, se envían al instante.
   Future<void> guardarOperacion(String tipo, Json datos, {bool enviar = true}) async {
+    final esperaban = state.pendientes > 0;
     _reflejar(await cola.encolar(_almacen, await cifrado(), tipo, datos));
-    if (enviar && state.enLinea) await sincronizarAhora();
+    if (enviar && state.enLinea) await sincronizarAhora(avisar: esperaban);
   }
 
   Future<void> descartar(String id) async => _reflejar(await cola.descartar(_almacen, await cifrado(), id));
@@ -198,7 +212,7 @@ class ColaNotifier extends Notifier<EstadoCola> {
     await sincronizarAhora();
     final restantes = cola.pendientes(await cola.leerCola(_almacen, await cifrado()));
     await cola.vaciar(_almacen);
-    for (final k in [claveRutas, claveListaPorteria, claveRecorrido, claveSecciones, claveAlumnosSeccion]) {
+    for (final k in [claveRutas, claveListaPorteria, claveRecorrido, claveMarcasRecorrido, claveSecciones, claveAlumnosSeccion]) {
       await _almacen.guardar(k, '');
     }
     _reflejar(const []);

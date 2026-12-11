@@ -34,7 +34,10 @@ class AppPersonal
             ->where(fn ($q) => $q->whereIn('r.conductor_id', $yo)->orWhereIn('r.auxiliar_id', $yo))->orderBy('r.nombre')
             ->get(['r.id', 'r.nombre', 'r.turno', 'u.placa'])
             ->map(fn ($r) => (array) $r + [
-                'recorridos' => DB::table('mov_recorridos')->where('mov_ruta_id', $r->id)->where('fecha', $hoy)->get(['id', 'sentido', 'estado', 'iniciado_at', 'finalizado_at'])->map(fn ($x) => (array) $x)->all(),
+                // Con las marcas ya hechas (la última por alumno), para que el teléfono no las pierda si la app se cierra.
+                'recorridos' => DB::table('mov_recorridos')->where('mov_ruta_id', $r->id)->where('fecha', $hoy)->get(['id', 'sentido', 'estado', 'iniciado_at', 'finalizado_at'])
+                    ->map(fn ($x) => array_merge((array) $x, ['marcas' => (object) DB::table('mov_eventos')->where('mov_recorrido_id', $x->id)->orderBy('ocurrido_at')->orderBy('id')
+                        ->pluck('tipo', 'mov_asignacion_id')->all()]))->all(),
                 'alumnos' => DB::table('mov_asignaciones as a')->join('alumnos as al', 'al.id', '=', 'a.alumno_id')->join('mov_paraderos as p', 'p.id', '=', 'a.mov_paradero_id')
                     ->where('a.mov_ruta_id', $r->id)->where('a.activa', true)->orderBy('p.orden')
                     ->get(['a.id as asignacion_id', 'al.nombres', 'al.apellido_paterno', 'al.codigo_carne', 'al.numero_documento', 'p.nombre as paradero', 'p.orden'])
@@ -122,7 +125,8 @@ class AppPersonal
         $r = $this->recorridoEnCurso($usuario, $recorridoId, $cuando);
         $a = DB::table('mov_asignaciones')->where('id', $asignacionId)->where('mov_ruta_id', $r->mov_ruta_id)->first();
         abort_if(! $a, 404, 'Ese alumno no está en esta ruta.');
-        $ocurrido = $cuando ?? now();
+        // La hora del teléfono llega en UTC: se pasa a la zona del colegio (la base toma la hora sin zona como local).
+        $ocurrido = ($cuando ?? now())->copy()->timezone(config('app.timezone'));
         if ($cuando && DB::table('mov_eventos')->where('mov_asignacion_id', $asignacionId)->where('mov_recorrido_id', $recorridoId)->where('tipo', $tipo)->where('ocurrido_at', $ocurrido)->exists()) {
             return; // El mismo registro enviado dos veces.
         }
@@ -168,7 +172,7 @@ class AppPersonal
         }
         $this->recorridoEnCurso($usuario, $recorridoId);
         $fin = $cuando && $cuando->lessThan(now()) && $r->iniciado_at && $cuando->greaterThan(Carbon::parse($r->iniciado_at)) ? $cuando : now();
-        DB::table('mov_recorridos')->where('id', $recorridoId)->update(['estado' => 'finalizado', 'finalizado_at' => $fin]);
+        DB::table('mov_recorridos')->where('id', $recorridoId)->update(['estado' => 'finalizado', 'finalizado_at' => $fin->copy()->timezone(config('app.timezone'))]);
     }
 
     // ── Enfermería: atención rápida
@@ -205,7 +209,7 @@ class AppPersonal
 
                 continue;
             }
-            $cuando = Carbon::parse($a['atendido_at']);
+            $cuando = Carbon::parse($a['atendido_at'])->timezone(config('app.timezone'));
             if ($cuando->greaterThan(now()->addMinutes(5)) || $cuando->lessThan(now()->subDays(7))) {
                 $r[] = ['id' => $a['id'], 'ok' => false, 'mensaje' => 'La hora de la atención no es válida.'];
 
