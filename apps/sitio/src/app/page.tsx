@@ -93,7 +93,7 @@ export default async function Inicio() {
       {jsonLdLanding(datos).map((bloque, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJsonLd(bloque) }} />
       ))}
-      <Cabecera aviso={s.barra_superior?.aviso ?? ''} telefono={(c.telefono_central as string | null) ?? null} menu={datos.menu.principal} urlIngreso="/ingresar" />
+      <Cabecera aviso={s.barra_superior?.aviso ?? ''} telefono={(c.telefono_central as string | null) ?? null} menu={datos.menu.principal} urlIngreso={process.env.EDUNOVA_WEB_URL ?? 'http://localhost:5174'} />
       <main className="w-full pt-28 bg-surface">
         <Hero datos={hero} />
         <Cifras contadores={datos.contadores ?? []} />

@@ -2,21 +2,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { conSesionCms } from './sesion';
 
-// Ayuda por pantalla del Panel CMS y página de acceso «¿Cómo quieres ingresar?».
+// Ayuda por pantalla del Panel CMS y acceso directo al ingreso.
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-test('la página de acceso ofrece colegio, familias y equipo, con ayuda para entrar y sin barreras', async ({ page }) => {
+test('«Ingresar» lleva directo al ingreso de la web de gestión, sin una página intermedia', async ({ page, request }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Ingresar', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/ingresar$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Cómo quieres ingresar?');
-  await expect(page.getByRole('link', { name: /Personal del colegio/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Familias/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Equipo de Edunova/ })).toHaveAttribute('href', '/cms/ingresar');
-  await expect(page.getByRole('region', { name: '¿Problemas para entrar?' })).toContainText('¿Olvidaste tu contraseña?');
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(violations.map((v) => v.id)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  const enlace = page.getByRole('link', { name: 'Ingresar', exact: true }).first();
+  const destino = await enlace.getAttribute('href');
+  expect(destino).toMatch(/^https?:\/\//);
+  // Los enlaces antiguos a /ingresar redirigen al mismo lugar.
+  const r = await request.get('/ingresar', { maxRedirects: 0 });
+  expect([307, 308]).toContain(r.status());
+  expect(r.headers()['location']).toBe(destino);
 });
 
 test.describe('Panel CMS', () => {

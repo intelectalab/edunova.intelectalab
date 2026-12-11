@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useSesion } from '../sesion/contexto';
 import { mensajeError } from '../panel/utilidades';
 import '../sesion/ingreso.css';
+import { MarcoIngreso } from '../sesion/PantallaIngreso';
 
 type Qr = { secreto: string; uri: string; qr: string };
 
@@ -51,8 +52,7 @@ export function PantallaDosPasos() {
   }
 
   return (
-    <main className="ingreso">
-      <div className="ingreso-tarjeta" style={{ width: 'min(480px, 100%)' }}>
+    <MarcoIngreso>
         {respaldos ? (
           <div className="ingreso-pila">
             <h1>Guarda tus códigos de respaldo</h1>
@@ -129,7 +129,6 @@ export function PantallaDosPasos() {
             </button>
           </form>
         )}
-      </div>
-    </main>
+    </MarcoIngreso>
   );
 }
