@@ -26,4 +26,8 @@ flutter build apk --release --dart-define=API_URL=https://edunova.intelectalab.c
 - `lib/pantallas/alumno.dart`, `aula.dart` y `docente.dart`: inicio del alumno, aula (lecturas, tareas con foto,
   cuestionarios, encuesta), notas y avisos; inicio del docente, tomar asistencia, revisar entregas y conducta.
 - `lib/pantallas/mensajes.dart`: bandeja, mensaje nuevo de la familia y conversación con fotos (familia y docente).
+- `lib/logica/cola.dart`, `lib/nucleo/cola.dart` y `lib/pantallas/operacion.dart`: cola sin conexión cifrada
+  (XChaCha20-Poly1305, clave en el llavero) que se envía sola al volver la señal, y la operación: puerta con el QR del
+  carné, portería con la lista del turno, recorrido de movilidad con ubicación mientras dura, tópico y comedor.
+  Sin señal la app abre con la última sesión, y al cerrar sesión se envía lo pendiente y se borra lo guardado.
 - `test/apoyo.dart`: servidor y teléfono falsos para probar la sesión y las pantallas sin red.

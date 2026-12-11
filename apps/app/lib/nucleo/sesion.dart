@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config.dart';
 import '../logica/accesibilidad.dart';
+import '../logica/json.dart';
 import '../logica/navegacion.dart';
 import '../logica/vista.dart';
 import 'api.dart';
+import 'cola.dart';
 import 'dispositivo.dart';
 
 // Estado de la app: sesión, biometría, preferencias del teléfono y vista del colegio.
@@ -78,13 +81,34 @@ class SesionNotifier extends Notifier<EstadoApp> {
       ..token = guardada.token
       ..colegio = guardada.colegio;
     try {
-      await _aplicar(EstadoSesion.desde(await _api.pedirMapa('/auth/yo')));
+      await _aplicar(_recordar(await _api.pedirMapa('/auth/yo')));
     } on ErrorApi catch (e) {
       if (e.estado == 401) {
         await _disp.borrarSesion();
+        await _disp.guardarSecreto(claveUltimaSesion, '');
         _cred.token = null;
       }
+      // Sin señal se entra con la última sesión (la operación y la asistencia trabajan sin conexión).
+      final ultima = e.estado == 0 ? await _ultimaSesion() : null;
+      if (ultima != null) return _aplicar(ultima);
       state = state.copiar(fase: Fase.ingreso);
+    }
+  }
+
+  /// Guarda en el llavero la última sesión leída del servidor, para poder abrir la app sin señal.
+  EstadoSesion _recordar(Json j) {
+    unawaited(_disp.guardarSecreto(claveUltimaSesion, jsonEncode(j)).then<void>((_) {}, onError: (Object _) {}));
+    return EstadoSesion.desde(j);
+  }
+
+  Future<EstadoSesion?> _ultimaSesion() async {
+    try {
+      final t = await _disp.leerSecreto(claveUltimaSesion);
+      if (t == null || t.isEmpty) return null;
+      final e = EstadoSesion.desde(mapa(jsonDecode(t)));
+      return e.colegioActivo == null ? null : e;
+    } on Object {
+      return null;
     }
   }
 
@@ -100,7 +124,7 @@ class SesionNotifier extends Notifier<EstadoApp> {
     _cred
       ..token = r['token'] as String?
       ..colegio = null;
-    await _aplicar(EstadoSesion.desde(r));
+    await _aplicar(_recordar(r));
   }
 
   /// Pide al servidor el enlace para crear una contraseña nueva; devuelve el mensaje que hay que mostrar.
@@ -111,17 +135,19 @@ class SesionNotifier extends Notifier<EstadoApp> {
 
   Future<void> verificarDosPasos(String codigo) async {
     await _api.pedir('/auth/dos-pasos/verificar', metodo: 'POST', cuerpo: {'codigo': codigo});
-    await _aplicar(EstadoSesion.desde(await _api.pedirMapa('/auth/yo')));
+    await _aplicar(_recordar(await _api.pedirMapa('/auth/yo')));
   }
 
-  Future<void> elegirColegio(int id) async =>
-      _aplicar(EstadoSesion.desde(await _api.pedirMapa('/auth/colegio', metodo: 'POST', cuerpo: {'institucion_id': id})));
+  Future<void> elegirColegio(int id) async => _aplicar(_recordar(await _api.pedirMapa('/auth/colegio', metodo: 'POST', cuerpo: {'institucion_id': id})));
 
   void cambiarColegio() => state = state.copiar(fase: Fase.elegirColegio);
 
   Future<void> salir() async {
+    // EDUN-216 · Se envía lo pendiente y se borra la base local cifrada (cola, lista de portería, rutas).
+    await ref.read(colaProvider.notifier).borrarDatosLocales().then<void>((_) {}, onError: (Object _) {});
     await _api.pedir('/auth/salir', metodo: 'POST').then<void>((_) {}, onError: (Object _) {});
     await _disp.borrarSesion();
+    await _disp.guardarSecreto(claveUltimaSesion, '');
     _cred
       ..token = null
       ..colegio = null;
@@ -132,7 +158,7 @@ class SesionNotifier extends Notifier<EstadoApp> {
   Future<void> refrescar() async {
     if (_cred.token == null || state.fase != Fase.inicio) return;
     try {
-      final e = EstadoSesion.desde(await _api.pedirMapa('/auth/yo'));
+      final e = _recordar(await _api.pedirMapa('/auth/yo'));
       if (e.colegioActivo != null) state = state.copiar(sesion: e);
     } on ErrorApi catch (err) {
       if (err.estado == 401) return salir();
@@ -153,6 +179,9 @@ class SesionNotifier extends Notifier<EstadoApp> {
 
 /// Misma clave que la app de React Native y que el aula: se conserva lo que el alumno ya eligió.
 const claveAccesibilidad = 'edunova.aula.accesibilidad';
+
+/// Última sesión leída del servidor (en el llavero seguro), para abrir la app sin señal.
+const claveUltimaSesion = 'edunova.sesion.ultima';
 const claveGrupo = 'edunova.app.grupo';
 
 final accesibilidadProvider = NotifierProvider<AccesibilidadNotifier, Accesibilidad>(AccesibilidadNotifier.new);

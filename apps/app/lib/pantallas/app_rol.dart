@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../logica/navegacion.dart';
+import '../nucleo/cola.dart';
 import '../nucleo/familia.dart';
 import '../nucleo/sesion.dart';
 import '../tema/paleta.dart';
@@ -12,6 +13,7 @@ import 'familia/academico.dart';
 import 'familia/avisos.dart';
 import 'familia/inicio.dart';
 import 'familia/pagos.dart';
+import 'operacion.dart';
 import 'perfil.dart';
 
 // Navegación según el rol: pestañas inferiores por grupo. Quien tiene varios roles elige el modo en Perfil.
@@ -35,6 +37,8 @@ class AppRol extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // La cola sin conexión sigue la red y envía lo pendiente mientras hay sesión.
+    ref.listen(colaProvider, (_, _) {});
     final grupo = ref.watch(grupoProvider);
     final modulos = ref.watch(sesionProvider.select((s) => s.colegio?.modulos));
     if (grupo == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -71,6 +75,7 @@ class _PestanasState extends ConsumerState<_Pestanas> {
     (Grupo.docente, Pestana.asistencia) => const AsistenciaDocente(),
     (Grupo.docente, Pestana.revisar) => const RevisarDocente(),
     (Grupo.docente, Pestana.conducta) => const ConductaDocente(),
+    (Grupo.operacion, Pestana.inicio) => const InicioOperacion(),
     (_, Pestana.inicio) => InicioProvisional(grupo: widget.grupo),
     _ => Proximamente(pestana: p),
   };
