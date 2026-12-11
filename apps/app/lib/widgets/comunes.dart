@@ -739,8 +739,11 @@ class ClaseLinea extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Row(
+          // Wrap: en pantallas angostas (o letra grande) la ficha «En curso ahora» baja de línea en vez de desbordar.
+          Wrap(
             spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 '$inicio – $fin',
