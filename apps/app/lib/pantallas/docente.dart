@@ -16,6 +16,7 @@ import 'aula.dart' show EntrarMoodle;
 import 'familia/academico.dart' show HorarioDe;
 import 'familia/piezas.dart';
 import 'mensajes.dart' show AccesoMensajes;
+import 'operacion.dart' show BarraConexion, EstadoConexion, TomarAsistencia;
 
 // App del docente (MOB-03): inicio con las clases de hoy, tomar asistencia, revisar entregas del aula con
 // nota y comentario, y conducta con aviso a la familia.
@@ -147,123 +148,17 @@ class _InicioDocenteState extends ConsumerState<InicioDocente> {
   }
 }
 
-// ── Asistencia (EDUN-94): todos presentes por defecto; T o F con un toque. La cola sin conexión llega en F5.
+// ── Asistencia (EDUN-94): la misma de operación, con la barra de conexión (sin señal se guarda en la cola).
 
-class AsistenciaDocente extends ConsumerStatefulWidget {
+class AsistenciaDocente extends ConsumerWidget {
   const AsistenciaDocente({super.key});
 
   @override
-  ConsumerState<AsistenciaDocente> createState() => _AsistenciaDocenteState();
-}
-
-class _AsistenciaDocenteState extends ConsumerState<AsistenciaDocente> with Envio {
-  int? _seccion;
-  List<({int id, String nombre, String estado})>? _alumnos;
-  String? _mensaje;
-
-  Future<void> _cargar(int seccion) async {
-    setState(() {
-      _seccion = seccion;
-      _alumnos = null;
-      _mensaje = null;
-      error = null;
-    });
-    try {
-      final r = await ref.read(clienteProvider).pedirMapa('/asistencia/secciones/$seccion?fecha=${hoyIso()}');
-      if (mounted && _seccion == seccion) {
-        setState(() => _alumnos = [for (final a in lista(r['alumnos'])) (id: entero(a['id'])!, nombre: '${a['nombre']}', estado: '${a['estado'] ?? 'P'}')]);
-      }
-    } on ErrorApi catch (e) {
-      if (mounted) setState(() => error = e.mensaje);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = ref.watch(temaProvider);
-    final c = tema.c;
-    // El inicio pidió una sección (clase de hoy o aviso de asistencia por tomar).
-    final pedido = ref.watch(seccionAsistenciaProvider);
-    if (pedido != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(seccionAsistenciaProvider.notifier).fijar(null);
-        _cargar(pedido);
-      });
-    }
-    return Pantalla(
-      cabecera: const CabeceraRol(titulo: 'Asistencia', conAvisos: false),
-      alRecargar: ref.read(sesionProvider.notifier).refrescar,
-      children: [
-        Consulta(
-          '/asistencia/secciones',
-          alFallar: (m) => Hoja(children: [MensajeError(m)]),
-          contenido: (datos) {
-            final secciones = lista(mapa(datos)['data']);
-            if (secciones.isEmpty) return const Hoja(children: [Vacio('No tienes secciones asignadas.')]);
-            if (_seccion == null && pedido == null) WidgetsBinding.instance.addPostFrameCallback((_) => _cargar(entero(secciones.first['id'])!));
-            final alumnos = _alumnos;
-            return Hoja(
-              children: [
-                const TituloHoja(icono: Icons.check_box_outlined, titulo: 'Asistencia de hoy'),
-                Fichas(opciones: [for (final s in secciones) (entero(s['id'])!, '${s['nombre']}')], valor: _seccion, alElegir: _cargar),
-                Text('Toca a un alumno para cambiar: P → T → F.', style: tema.f(14, color: c.suave)),
-                if (alumnos == null && error == null) const Vacio('Cargando…'),
-                for (final (i, a) in (alumnos ?? const <({int id, String nombre, String estado})>[]).indexed)
-                  Semantics(
-                    button: true,
-                    label: '${a.nombre}: ${const {'P': 'presente', 'T': 'tardanza', 'F': 'falta', 'J': 'justificada'}[a.estado] ?? a.estado}',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      onTap: a.estado == 'J' ? null : () => setState(() => _alumnos![i] = (id: a.id, nombre: a.nombre, estado: siguienteEstado(a.estado))),
-                      child: Fila(
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(a.nombre, style: tema.f(16))),
-                              Insignia(a.estado, const {'P': Tono.bien, 'T': Tono.atencion, 'F': Tono.mal}[a.estado] ?? Tono.neutro),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (alumnos != null && alumnos.isNotEmpty)
-                  BotonGrande(
-                    titulo: 'Guardar asistencia',
-                    icono: Icons.save_outlined,
-                    cargando: enviando,
-                    alPulsar: () => ejecutar(() async {
-                      final ahora = DateTime.now().toUtc().toIso8601String();
-                      await ref
-                          .read(clienteProvider)
-                          .pedir(
-                            '/asistencia/secciones/$_seccion',
-                            metodo: 'PUT',
-                            cuerpo: {
-                              'fecha': hoyIso(),
-                              'origen': 'movil',
-                              'registros': [
-                                for (final a in alumnos) {'alumno_id': a.id, 'estado': a.estado, 'registrado_at': ahora},
-                              ],
-                            },
-                          );
-                      setState(() => _mensaje = 'Asistencia guardada.');
-                      ref.invalidate(docenteProvider);
-                    }),
-                  ),
-                if (_mensaje != null)
-                  Text(
-                    _mensaje!,
-                    style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.bien)),
-                  ),
-                if (error != null) MensajeError(error),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => Pantalla(
+    cabecera: const CabeceraRol(titulo: 'Asistencia', conAvisos: false),
+    alRecargar: ref.read(sesionProvider.notifier).refrescar,
+    children: const [BarraConexion(), TomarAsistencia(), EstadoConexion()],
+  );
 }
 
 // ── Revisar: entregas del aula de todos mis cursos, con nota y comentario desde el celular.

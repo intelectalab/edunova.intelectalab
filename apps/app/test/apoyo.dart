@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:edunova_app/nucleo/api.dart';
+import 'package:edunova_app/nucleo/cola.dart';
 import 'package:edunova_app/nucleo/dispositivo.dart';
 import 'package:edunova_app/nucleo/sesion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,6 +80,14 @@ class TelefonoFalso implements Dispositivo {
 
   @override
   Future<void> guardarPreferencia(String clave, String valor) async => preferencias[clave] = valor;
+
+  final secretos = <String, String>{};
+
+  @override
+  Future<String?> leerSecreto(String clave) async => secretos[clave];
+
+  @override
+  Future<void> guardarSecreto(String clave, String valor) async => secretos[clave] = valor;
 }
 
 Map<String, Object?> colegio({int id = 3, List<String> roles = const ['apoderado'], List<String>? modulos = const ['PAG', 'CAL', 'COM']}) => {
@@ -99,9 +108,14 @@ Map<String, Object?> sesion({List<Map<String, Object?>>? colegios, Map<String, O
 };
 
 /// El teléfono y el servidor falsos en lugar de los reales.
-List<Override> falsos(TelefonoFalso tel, ServidorFalso srv) {
+List<Override> falsos(TelefonoFalso tel, ServidorFalso srv, {Stream<bool> Function()? red}) {
   final cred = Credenciales();
-  return [dispositivoProvider.overrideWithValue(tel), credencialesProvider.overrideWithValue(cred), clienteProvider.overrideWithValue(clienteFalso(srv, cred))];
+  return [
+    dispositivoProvider.overrideWithValue(tel),
+    credencialesProvider.overrideWithValue(cred),
+    clienteProvider.overrideWithValue(clienteFalso(srv, cred)),
+    conexionProvider.overrideWith((ref) => red?.call() ?? Stream.value(!srv.sinRed)),
+  ];
 }
 
 ProviderContainer contenedor(TelefonoFalso tel, ServidorFalso srv) => ProviderContainer(overrides: falsos(tel, srv));

@@ -19,6 +19,10 @@ abstract class Dispositivo {
   /// Preferencias que no son secretas (tamaño de letra, modo de la app).
   Future<String?> leerPreferencia(String clave);
   Future<void> guardarPreferencia(String clave, String valor);
+
+  /// Secretos de la app que no son la sesión (la clave que cifra la cola sin conexión), en el llavero seguro.
+  Future<String?> leerSecreto(String clave);
+  Future<void> guardarSecreto(String clave, String valor);
 }
 
 /// Token en el llavero seguro (Keystore en Android, Keychain en iOS), nunca en las preferencias.
@@ -58,6 +62,18 @@ class DispositivoReal implements Dispositivo {
       await _seguro.delete(key: k);
     }
   }
+
+  @override
+  Future<String?> leerSecreto(String clave) async {
+    try {
+      return await _seguro.read(key: clave);
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> guardarSecreto(String clave, String valor) => _seguro.write(key: clave, value: valor);
 
   @override
   Future<bool> biometriaDisponible() async {

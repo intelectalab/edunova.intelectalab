@@ -112,6 +112,34 @@ void main() {
       expect(tel.token, isNull);
     });
 
+    test('sin señal entra con la última sesión guardada (para trabajar sin conexión); al salir se olvida', () async {
+      final tel = TelefonoFalso()
+        ..token = 'T1'
+        ..colegio = 3;
+      final srv = ServidorFalso({
+        'GET /auth/yo': (_) => (200, sesion(activo: colegio(roles: ['porteria']))),
+        'POST /auth/salir': (_) => (200, {'message': 'ok'}),
+      });
+      final c1 = contenedor(tel, srv);
+      await c1.read(sesionProvider.notifier).listo;
+      expect(c1.read(sesionProvider).fase, Fase.inicio);
+      await Future<void>.delayed(Duration.zero);
+      expect(tel.secretos[claveUltimaSesion], contains('porteria'));
+      c1.dispose();
+
+      srv.sinRed = true;
+      final c2 = contenedor(tel, srv);
+      addTearDown(c2.dispose);
+      await c2.read(sesionProvider.notifier).listo;
+      expect(c2.read(sesionProvider).fase, Fase.inicio);
+      expect(c2.read(sesionProvider).colegio?.roles, ['porteria']);
+      expect(tel.token, 'T1');
+
+      srv.sinRed = false;
+      await c2.read(sesionProvider.notifier).salir();
+      expect(tel.secretos[claveUltimaSesion], '');
+    });
+
     test('con huella activada la pide al abrir; si no la confirma, pide la contraseña', () async {
       final tel = TelefonoFalso()
         ..token = 'T1'
