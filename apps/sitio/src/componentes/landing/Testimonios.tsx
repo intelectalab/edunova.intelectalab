@@ -21,19 +21,19 @@ export function Testimonios({ datos, testimonios }: { datos: SeccionTestimonios;
   if (testimonios.length === 0) return null;
   const hayEjemplos = testimonios.some((t) => t.es_ejemplo);
   return (
-    <section aria-labelledby="titulo-testimonios" className="w-full py-space-2xl bg-background">
+    <section aria-labelledby="titulo-testimonios" className="w-full py-20 bg-surface-container-low">
       <div className="max-w-7xl mx-auto px-margin-mobile md:px-margin">
         <Encabezado id="titulo-testimonios" insignia={datos.insignia} titulo={datos.titulo} />
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-space-xl">
           {testimonios.slice(0, 3).map((t) => (
             <li key={t.id}>
-              <figure className="h-full bg-surface-container-lowest rounded-2xl shadow-sm p-space-lg flex flex-col gap-space-md">
+              <figure className="h-full pt-space-lg border-t-2 border-primary flex flex-col gap-space-md">
+                <blockquote className="font-headline-sm text-headline-sm text-primary leading-snug">«{t.texto}»</blockquote>
                 <span className="flex text-aviso" role="img" aria-label={landing.estrellas(t.calificacion)}>
                   {Array.from({ length: 5 }, (_, i) => (
-                    <Icono key={i} nombre="star" className={i < t.calificacion ? '' : 'text-outline-variant'} />
+                    <Icono key={i} nombre="star" tamano="sm" className={i < t.calificacion ? '' : 'text-outline-variant'} />
                   ))}
                 </span>
-                <blockquote className="font-body-md text-body-md text-on-surface">«{t.texto}»</blockquote>
                 <figcaption className="mt-auto flex items-center gap-space-sm">
                   {t.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element -- avatar autorizado de la Biblioteca

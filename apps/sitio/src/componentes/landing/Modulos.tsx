@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { Icono } from '@/componentes/base';
 import type { ModuloWeb, SeccionModulos } from '@/lib/landing';
 
-/** Imagen del módulo, o una vista por defecto con su ícono cuando no tiene (decorativa). */
+/** Imagen del módulo (si no tiene, la tarjeta muestra solo su ícono). */
 function ImagenModulo({ modulo }: { modulo: ModuloWeb }) {
   if (modulo.imagen) {
     return (
@@ -19,30 +19,28 @@ function ImagenModulo({ modulo }: { modulo: ModuloWeb }) {
       />
     );
   }
-  return (
-    <div aria-hidden="true" className="h-44 bg-surface-container-low flex items-center justify-center">
-      <span className="w-20 h-20 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-center text-primary">
-        <Icono nombre={modulo.icono} className="text-[2.5rem]" />
-      </span>
-    </div>
-  );
+  return null;
 }
 
 function Tarjeta({ modulo }: { modulo: ModuloWeb }) {
   return (
     <a
       href={`/funcionalidades#modulo-${modulo.clave}`}
-      className="group bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="group w-full bg-surface-container-lowest rounded-2xl border border-surface-container-high hover:border-primary transition-colors flex flex-col overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
-      <span className="border-b border-surface-container">
-        <ImagenModulo modulo={modulo} />
-      </span>
-      <span className="p-space-lg flex flex-col gap-space-sm flex-1">
-        <span className="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center">
-          <Icono nombre={modulo.icono} className="text-[1.75rem]" />
+      {modulo.imagen && (
+        <span className="border-b border-surface-container">
+          <ImagenModulo modulo={modulo} />
         </span>
+      )}
+      <span className="p-space-lg flex flex-col gap-space-sm flex-1">
+        {!modulo.imagen && (
+          <span aria-hidden="true" className="w-11 h-11 rounded-lg bg-surface-container text-primary flex items-center justify-center mb-space-xs">
+            <Icono nombre={modulo.icono} />
+          </span>
+        )}
         <span className="font-title-lg text-title-lg text-primary">{modulo.nombre}</span>
-        <span className="font-body-sm text-body-sm text-secondary">{modulo.descripcion}</span>
+        <span className="font-body-md text-body-md text-secondary">{modulo.descripcion}</span>
         {modulo.etiqueta && (
           <span className="mt-auto pt-space-sm flex items-center gap-space-xs font-label-md text-label-md text-accion">
             {modulo.etiqueta}
@@ -66,14 +64,12 @@ export function Modulos({ seccion, modulos }: { seccion: SeccionModulos; modulos
   const textoVer = seccion.boton_ver.replace('{n}', String(modulos.length));
 
   return (
-    <section id="funcionalidades" aria-labelledby="titulo-modulos" className="w-full py-space-2xl bg-surface-container-low scroll-mt-28">
+    <section id="funcionalidades" aria-labelledby="titulo-modulos" className="w-full py-20 bg-surface-container-low scroll-mt-28">
       <div className="max-w-7xl mx-auto px-margin-mobile md:px-margin">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-space-xl gap-space-md">
           <div>
-            <span className="px-space-md py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider">
-              {seccion.insignia}
-            </span>
-            <h2 id="titulo-modulos" className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-primary mt-2">
+            <p className="font-label-lg text-label-lg text-secondary">{seccion.insignia}</p>
+            <h2 id="titulo-modulos" className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-[2.5rem] md:leading-[1.15] font-semibold text-primary mt-2 max-w-[22ch]">
               {seccion.titulo}
             </h2>
           </div>
@@ -105,7 +101,7 @@ export function Modulos({ seccion, modulos }: { seccion: SeccionModulos; modulos
                 <li key={m.clave}>
                   <a
                     href={`/funcionalidades#modulo-${m.clave}`}
-                    className="h-full bg-surface-container-lowest rounded-xl p-space-md flex gap-space-sm hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    className="h-full bg-surface-container-lowest rounded-xl border border-surface-container-high p-space-md flex gap-space-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <Icono nombre={m.icono} tamano="lg" className="text-primary shrink-0" />
                     <span className="flex flex-col gap-1">

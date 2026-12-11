@@ -16,10 +16,10 @@ test('muestra el hero publicado en el CMS con un único H1', async ({ page }) =>
   await expect(hero.getByRole('link', { name: 'Ver video demostrativo' })).toBeVisible();
 });
 
-test('la barra superior lleva al Panel CMS y, sin teléfono, muestra [A CONFIRMAR]', async ({ page, viewport }) => {
-  test.skip((viewport?.width ?? 0) < 768, 'En celular el teléfono y el enlace se ocultan');
+test('la barra superior no enlaza al Panel CMS (se entra por el ingreso único) y, sin teléfono, muestra [A CONFIRMAR]', async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 768, 'En celular el teléfono se oculta');
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Panel CMS' })).toHaveAttribute('href', '/cms');
+  await expect(page.getByRole('link', { name: 'Panel CMS' })).toHaveCount(0);
   await expect(page.getByText('Atención Lima: [A CONFIRMAR]')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Funcionalidades' })).toBeVisible();
 });
