@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../logica/aula.dart';
 import '../logica/familia.dart';
 import '../logica/json.dart';
+import '../logica/marca.dart' show iniciales;
 import '../logica/navegacion.dart';
 import '../nucleo/api.dart';
 import '../nucleo/aula.dart';
@@ -11,7 +12,6 @@ import '../nucleo/familia.dart';
 import '../nucleo/sesion.dart';
 import '../tema/paleta.dart';
 import '../widgets/comunes.dart';
-import 'alumno.dart' show ClaseLinea;
 import 'aula.dart' show EntrarMoodle;
 import 'familia/academico.dart' show HorarioDe;
 import 'familia/piezas.dart';
@@ -364,36 +364,52 @@ class _ConductaDocenteState extends ConsumerState<ConductaDocente> {
                 Consulta(
                   '/asistencia/secciones/$seccion?fecha=${hoyIso()}',
                   alFallar: (m) => MensajeError(m),
-                  contenido: (datos) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 10,
+                  // Una sola lista (no una tarjeta por alumno), con las iniciales de cada uno.
+                  contenido: (datos) => Hoja(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     children: [
-                      for (final a in lista(mapa(datos)['alumnos']))
-                        InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () async {
-                            setState(() => _ok = null);
-                            final ok = await Navigator.of(context).push<String>(
-                              MaterialPageRoute(
-                                builder: (_) => RegistrarConducta(id: entero(a['id'])!, nombre: '${a['nombre']}'),
+                      Column(
+                        children: [
+                          for (final (i, a) in lista(mapa(datos)['alumnos']).indexed)
+                            Semantics(
+                              button: true,
+                              label: 'Registrar conducta de ${a['nombre']}',
+                              excludeSemantics: true,
+                              child: InkWell(
+                                onTap: () async {
+                                  setState(() => _ok = null);
+                                  final ok = await Navigator.of(context).push<String>(
+                                    MaterialPageRoute(
+                                      builder: (_) => RegistrarConducta(id: entero(a['id'])!, nombre: '${a['nombre']}'),
+                                    ),
+                                  );
+                                  if (ok != null) setState(() => _ok = ok);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    border: i == 0 ? null : Border(top: BorderSide(color: c.borde)),
+                                  ),
+                                  child: Row(
+                                    spacing: 12,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 18,
+                                        backgroundColor: c.acento.withAlpha(0x1A),
+                                        child: Text(
+                                          iniciales('${a['nombre']}'.split(', ').reversed.join(' ')),
+                                          style: tema.f(13, peso: FontWeight.w700, color: c.acento),
+                                        ),
+                                      ),
+                                      Expanded(child: Text('${a['nombre']}', style: tema.f(16))),
+                                      Icon(Icons.add_circle_outline, color: c.acento),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            );
-                            if (ok != null) setState(() => _ok = ok);
-                          },
-                          child: Hoja(
-                            padding: const EdgeInsets.all(14),
-                            children: [
-                              Row(
-                                spacing: 12,
-                                children: [
-                                  Icon(Icons.account_circle_outlined, color: c.acento),
-                                  Expanded(child: Text('${a['nombre']}', style: tema.f(16))),
-                                  Icon(Icons.add_circle_outline, color: c.suave),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

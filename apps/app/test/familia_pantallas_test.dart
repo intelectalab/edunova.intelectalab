@@ -176,8 +176,8 @@ void main() {
     await esperar(t);
     expect(find.text('Estado de cuenta'), findsOneWidget);
     // Solo se paga lo ya emitido: diciembre de 2099 aún no aparece.
-    expect(find.text('Pensión de diciembre · S/ 350.00'), findsNothing);
-    await t.tap(find.text('Pensión de noviembre · S/ 350.00'));
+    expect(find.text('Pensión de diciembre'), findsNothing);
+    await t.tap(find.text('Pensión de noviembre'));
     await t.pumpAndSettle();
     await t.tap(find.text('Pagar S/ 350.00 en línea'));
     await esperar(t);

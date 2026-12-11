@@ -86,18 +86,55 @@ class _EstadoCuentaState extends ConsumerState<EstadoCuenta> with Envio {
                   'Próximo: ${mapa(h['proximo'])['descripcion']}, vence ${fechaLarga('${mapa(h['proximo'])['vencimiento']}')} (${soles(numero(mapa(h['proximo'])['saldo']))})',
                   style: tema.f(14, color: c.suave),
                 ),
+              // Cada cargo en un recuadro: se marca con un toque y el monto va a la derecha.
               for (final k in lista(h['cargos']).where(_pagable))
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: c.acento,
-                  checkColor: c.sobreAcento,
-                  value: _elegidos.contains(entero(k['id'])),
-                  title: Text(
-                    '${k['descripcion']} · ${soles(numero(k['saldo']))}',
-                    style: tema.f(15, color: k['vencido'] == true ? colorTono(tema, Tono.mal) : c.texto),
-                  ),
-                  subtitle: Text('Vence ${fechaLarga('${k['vencimiento']}')}', style: tema.f(13, color: c.suave)),
-                  onChanged: (v) => setState(() => v == true ? _elegidos.add(entero(k['id'])!) : _elegidos.remove(entero(k['id']))),
+                Builder(
+                  builder: (_) {
+                    final id = entero(k['id'])!;
+                    final marcado = _elegidos.contains(id);
+                    final vencido = k['vencido'] == true;
+                    return Semantics(
+                      checked: marcado,
+                      label: 'Pagar ${k['descripcion']}, ${soles(numero(k['saldo']))}',
+                      excludeSemantics: true,
+                      child: Material(
+                        color: marcado ? c.acento.withAlpha(0x1A) : c.acento.withAlpha(0x0A),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(color: marcado ? c.acento : Colors.transparent, width: 1.5),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => setState(() => marcado ? _elegidos.remove(id) : _elegidos.add(id)),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              spacing: 10,
+                              children: [
+                                Icon(marcado ? Icons.check_box : Icons.check_box_outline_blank, color: marcado ? c.acento : c.suave),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('${k['descripcion']}', style: tema.f(15, peso: FontWeight.w600)),
+                                      Text(
+                                        '${vencido ? 'Venció' : 'Vence'} ${fechaLarga('${k['vencimiento']}')}',
+                                        style: tema.f(13, color: vencido ? colorTono(tema, Tono.mal) : c.suave),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  soles(numero(k['saldo'])),
+                                  style: tema.f(18, peso: FontWeight.w700, color: vencido ? colorTono(tema, Tono.mal) : c.texto),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               for (final k in lista(h['cargos']).where((k) => k['estado'] == 'pagado').toList().reversed.take(3).toList().reversed)
                 Text('✓ ${k['descripcion']} pagado', style: tema.f(14, color: c.suave)),

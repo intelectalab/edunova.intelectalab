@@ -78,8 +78,9 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
     final hoy = hijo.asistenciaHoy;
     final porcentaje = hijo.porcentajeMes;
     // Como el kit: el estado en una ficha y, si ya marcó, la hora y dónde se registró en dos recuadros.
-    Widget recuadro(String etiqueta, Widget valor, [Widget? pie]) => Expanded(
-      child: Container(
+    final grande = letraGrande(context);
+    Widget recuadro(String etiqueta, Widget valor, [Widget? pie]) => (grande ? (Widget w) => w : (Widget w) => Expanded(child: w))(
+      Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: c.acento.withAlpha(0x0F), borderRadius: BorderRadius.circular(10)),
         child: Column(
@@ -98,7 +99,9 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
         TituloHoja(icono: Icons.fingerprint, titulo: 'Asistencia de hoy', derecha: Insignia(hoy == null ? a.texto : '${hoy.estado} · ${a.texto}', a.tono)),
         if (hoy?.hora != null && (hoy!.estado == 'P' || hoy.estado == 'T'))
           IntrinsicHeight(
-            child: Row(
+            // Con letra grande, un recuadro debajo del otro.
+            child: Flex(
+              direction: grande ? Axis.vertical : Axis.horizontal,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 10,
               children: [
@@ -120,9 +123,11 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
                     spacing: 4,
                     children: [
                       Icon(hoy.estado == 'P' ? Icons.alarm_on : Icons.alarm, size: 16, color: colorTono(tema, a.tono)),
-                      Text(
-                        hoy.estado == 'P' ? 'A tiempo' : 'Tarde',
-                        style: tema.f(13, peso: FontWeight.w600, color: colorTono(tema, a.tono)),
+                      Flexible(
+                        child: Text(
+                          hoy.estado == 'P' ? 'A tiempo' : 'Tarde',
+                          style: tema.f(13, peso: FontWeight.w600, color: colorTono(tema, a.tono)),
+                        ),
                       ),
                     ],
                   ),
@@ -320,44 +325,51 @@ class TarjetaPension extends ConsumerWidget {
     }
     final estado = estadoPension(pension);
     final tono = colorTono(tema, estado.tono);
+    // Con letra grande el monto baja debajo del concepto (en fila no caben y el concepto se parte).
+    final grande = letraGrande(context);
+    final concepto = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        if (estado.tono != Tono.bien)
+          Row(
+            spacing: 4,
+            children: [
+              Icon(Icons.error, size: 16, color: tono),
+              Flexible(
+                child: Text(
+                  estado.texto.toUpperCase(),
+                  style: tema.f(13, peso: FontWeight.w700, color: tono),
+                ),
+              ),
+            ],
+          ),
+        Text(p.descripcion, style: tema.f(19, peso: FontWeight.w700)),
+      ],
+    );
+    final monto = Column(
+      crossAxisAlignment: grande ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      children: [
+        Text('Total a pagar', style: tema.f(13, color: c.suave)),
+        Text(
+          soles(p.saldo),
+          style: tema.f(26, peso: FontWeight.w800, color: c.acento),
+        ),
+      ],
+    );
     return Hoja(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  if (estado.tono != Tono.bien)
-                    Row(
-                      spacing: 4,
-                      children: [
-                        Icon(Icons.error, size: 16, color: tono),
-                        Text(
-                          estado.texto.toUpperCase(),
-                          style: tema.f(13, peso: FontWeight.w700, color: tono),
-                        ),
-                      ],
-                    ),
-                  Text(p.descripcion, style: tema.f(19, peso: FontWeight.w700)),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('Total a pagar', style: tema.f(13, color: c.suave)),
-                Text(
-                  soles(p.saldo),
-                  style: tema.f(26, peso: FontWeight.w800, color: c.acento),
-                ),
-              ],
-            ),
-          ],
-        ),
+        if (grande)
+          Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [concepto, monto])
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(child: concepto),
+              monto,
+            ],
+          ),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: c.suaveAcento, borderRadius: BorderRadius.circular(10)),

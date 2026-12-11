@@ -112,7 +112,13 @@ class PerfilPantalla extends ConsumerWidget {
               onTap: ref.read(sesionProvider.notifier).cambiarColegio,
             ),
           ),
-        BotonGrande(titulo: 'Cerrar sesión', icono: Icons.logout, fondo: const Color(0xFFB91C1C), alPulsar: ref.read(sesionProvider.notifier).salir),
+        // Acción que no se deshace sola, pero sin gritar: borde rojo.
+        BotonBorde(
+          titulo: 'Cerrar sesión',
+          icono: Icons.logout,
+          color: colorTono(ref.watch(temaProvider), Tono.mal),
+          alPulsar: ref.read(sesionProvider.notifier).salir,
+        ),
       ],
     );
   }
