@@ -32,23 +32,37 @@ class CabeceraFamilia extends ConsumerWidget {
   final String? subtitulo;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      CabeceraRol(titulo: titulo, subtitulo: subtitulo, sinLeer: ref.watch(familiaProvider).value?.comunicadosSinLeer ?? 0);
+}
+
+/// Cabecera de las pestañas de un rol: campana a Avisos (si el rol la tiene) y acceso al perfil.
+class CabeceraRol extends ConsumerWidget {
+  const CabeceraRol({super.key, this.titulo, this.subtitulo, this.sinLeer = 0, this.conAvisos = true});
+
+  final String? titulo;
+  final String? subtitulo;
+  final int sinLeer;
+  final bool conAvisos;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(temaProvider).c;
-    final sinLeer = ref.watch(familiaProvider).value?.comunicadosSinLeer ?? 0;
     final pestana = ref.read(pestanaProvider.notifier);
     return Cabecera(
       titulo: titulo,
       subtitulo: subtitulo,
       acciones: [
-        IconButton(
-          tooltip: sinLeer > 0 ? 'Avisos, $sinLeer sin leer' : 'Avisos',
-          onPressed: () => pestana.abrir(Pestana.avisos),
-          icon: Badge(
-            isLabelVisible: sinLeer > 0,
-            label: Text('$sinLeer'),
-            child: Icon(Icons.notifications_outlined, color: c.texto),
+        if (conAvisos)
+          IconButton(
+            tooltip: sinLeer > 0 ? 'Avisos, $sinLeer sin leer' : 'Avisos',
+            onPressed: () => pestana.abrir(Pestana.avisos),
+            icon: Badge(
+              isLabelVisible: sinLeer > 0,
+              label: Text('$sinLeer'),
+              child: Icon(Icons.notifications_outlined, color: c.texto),
+            ),
           ),
-        ),
         IconButton(
           tooltip: 'Perfil',
           onPressed: () => pestana.abrir(Pestana.perfil),

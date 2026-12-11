@@ -23,4 +23,6 @@ flutter build apk --release --dart-define=API_URL=https://edunova.intelectalab.c
 - `lib/pantallas` y `lib/widgets`: ingreso, recuperar contraseña, dos pasos, elegir colegio, pestañas por rol y perfil.
 - `lib/pantallas/familia`: inicio, pagos, académico, avisos y servicios del colegio (movilidad con mapa de
   OpenStreetMap; el proveedor de mosaicos se cambia con `--dart-define=MAPA_MOSAICOS=…`).
+- `lib/pantallas/alumno.dart`, `aula.dart` y `docente.dart`: inicio del alumno, aula (lecturas, tareas con foto,
+  cuestionarios, encuesta), notas y avisos; inicio del docente, tomar asistencia, revisar entregas y conducta.
 - `test/apoyo.dart`: servidor y teléfono falsos para probar la sesión y las pantallas sin red.

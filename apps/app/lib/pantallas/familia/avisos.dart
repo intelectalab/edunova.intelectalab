@@ -32,9 +32,10 @@ class AvisosFamilia extends ConsumerWidget {
 }
 
 class Comunicados extends ConsumerStatefulWidget {
-  const Comunicados({super.key, this.alumnoId});
+  const Comunicados({super.key, this.alumnoId, this.vacio = 'No hay comunicados para este hijo.'});
 
   final int? alumnoId;
+  final String vacio;
 
   @override
   ConsumerState<Comunicados> createState() => _ComunicadosState();
@@ -65,7 +66,7 @@ class _ComunicadosState extends ConsumerState<Comunicados> with Envio {
         return Hoja(
           children: [
             TituloHoja(icono: Icons.campaign_outlined, titulo: 'Comunicados', derecha: sinLeer > 0 ? Insignia('$sinLeer sin leer', Tono.mal) : null),
-            if (comunicados.isEmpty) const Vacio('No hay comunicados para este hijo.'),
+            if (comunicados.isEmpty) Vacio(widget.vacio),
             for (final k in comunicados.take(8))
               Semantics(
                 button: true,

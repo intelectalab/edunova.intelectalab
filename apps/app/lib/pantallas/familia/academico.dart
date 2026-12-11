@@ -123,9 +123,10 @@ class _NotasPeriodoState extends ConsumerState<NotasPeriodo> {
 
 /// EDUN-100 · Libreta del último periodo publicado, por competencias, y su descarga.
 class Libretas extends ConsumerStatefulWidget {
-  const Libretas({super.key, required this.alumnoId});
+  const Libretas({super.key, required this.alumnoId, this.vacio = 'Las libretas aparecen aquí cuando el colegio las publica.'});
 
   final int alumnoId;
+  final String vacio;
 
   @override
   ConsumerState<Libretas> createState() => _LibretasState();
@@ -144,7 +145,7 @@ class _LibretasState extends ConsumerState<Libretas> with Envio {
         return Hoja(
           children: [
             const TituloHoja(icono: Icons.description_outlined, titulo: 'Notas y libretas'),
-            if (periodos.isEmpty) const Vacio('Las libretas aparecen aquí cuando el colegio las publica.'),
+            if (periodos.isEmpty) Vacio(widget.vacio),
             if (periodos.isNotEmpty) ...[
               Text('${hijos.first['alumno']} · ${periodos.last['periodo']}', style: tema.f(16, peso: FontWeight.w700)),
               for (final a in lista(periodos.last['areas']))

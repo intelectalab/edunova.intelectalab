@@ -108,6 +108,17 @@ void main() {
         },
       ),
       'POST /auth/salir': (_) => (200, {'message': 'Sesión cerrada.'}),
+      'GET /app/docente': (_) => (
+        200,
+        {
+          'docente': {'id': 1, 'nombres': 'Ana', 'apellidos': 'Pérez'},
+          'clases_hoy': <Object>[],
+          'secciones': <Object>[],
+          'tutor_de': <String>[],
+          'por_revisar': 0,
+          'modulos': ['CAL'],
+        },
+      ),
     });
     await abrir(t, tel, srv);
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Perfil')));
@@ -131,7 +142,7 @@ void main() {
     for (final p in ['Inicio', 'Asistencia', 'Conducta', 'Perfil']) {
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(p)), findsOneWidget);
     }
-    expect(find.text('App nueva · Docente'), findsOneWidget);
+    expect(find.text('Hoy no tienes clases en el horario.'), findsOneWidget);
 
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Perfil')));
     await t.pumpAndSettle();
