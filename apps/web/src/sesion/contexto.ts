@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { OpcionesApi } from '../api/cliente';
+import type { Calendario } from '../panel/calendario';
 
 export type Colegio = {
   id: number;
@@ -12,6 +13,8 @@ export type Colegio = {
   aula_opcion?: string;
   estado?: string | null;
   marca?: { color_primario: string | null; tiene_logo: boolean };
+  /** Año escolar en curso con sus bimestres o trimestres (null si el colegio aún no lo creó). */
+  calendario?: Calendario | null;
 };
 
 /** EDUN-38 · ok | no_requerido | configurar | verificar */

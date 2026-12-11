@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { moduloActivo, puede, useSesion, type Colegio } from '../sesion/contexto';
 import { estiloMarca, useRuta } from './ruta';
-import { NOMBRE_ROL, useImagenApi } from './utilidades';
+import { useImagenApi } from './utilidades';
+import { Icono, Lateral } from './Lateral';
+import { diaYMes, hoyIso } from './calendario';
 import './panel.css';
 import { AYUDA } from './ayuda';
 import { logoDe } from './logo';
@@ -564,28 +566,38 @@ const PAGINAS: Pagina[] = [
   { ruta: 'perfil', nombre: 'Mi perfil y seguridad', grupo: 'Cuenta', visible: () => true, pantalla: () => <MiPerfil /> },
 ];
 
+const SALUDO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+/** Inicio: el saludo con la fecha y todas las pantallas del rol agrupadas por área, como el índice de un cuaderno. */
 function Inicio() {
   const { estado } = useSesion();
   const colegio = estado!.colegio_activo!;
   const accesos = PAGINAS.filter((p) => p.ruta !== 'inicio' && !p.oculta && p.visible(colegio));
+  const grupos = [...new Set(accesos.map((p) => p.grupo))];
+  const [hoy] = useState(() => new Date());
+  const dia = SALUDO[hoy.getDay()];
   return (
     <>
-      <div className="titulo">
-        <div className="migas">{colegio.nombre} · Inicio</div>
+      <div className="titulo inicio-titulo">
         <h1>Hola, {estado!.usuario.nombres}</h1>
         <p>
+          {dia[0].toUpperCase() + dia.slice(1)}, {diaYMes(hoyIso(hoy))}.{' '}
           {colegio.estado === 'implementacion'
             ? 'Tu colegio está en implementación: completa los datos, el año escolar y los usuarios.'
-            : 'Esto es lo que puedes hacer en Edunova.'}
+            : `Estas son tus pantallas en ${colegio.nombre}.`}
         </p>
       </div>
       {accesos.length > 0 && (
-        <div className="rejilla">
-          {accesos.map((p) => (
-            <a key={p.ruta} className="tarjeta" href={`#/${p.ruta}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div className="migas">{p.grupo}</div>
-              <h2 style={{ marginTop: 4 }}>{p.nombre}</h2>
-            </a>
+        <div className="indice">
+          {grupos.map((g) => (
+            <section key={g} className="indice-area" aria-labelledby={`area-${g}`}>
+              <h2 id={`area-${g}`}><Icono grupo={g} /> {g}</h2>
+              <ul>
+                {accesos.filter((p) => p.grupo === g).map((p) => (
+                  <li key={p.ruta}><a href={`#/${p.ruta}`}>{p.nombre}</a></li>
+                ))}
+              </ul>
+            </section>
           ))}
         </div>
       )}
@@ -603,7 +615,6 @@ export function Marco() {
   const logo = useImagenApi('/institucion/logo', colegio.marca?.tiene_logo ?? false, JSON.stringify(colegio.marca));
   const visibles = PAGINAS.filter((p) => p.visible(colegio));
   const actual = visibles.find((p) => p.ruta === ruta) ?? visibles[0];
-  const grupos = [...new Set(visibles.filter((p) => !p.oculta).map((p) => p.grupo))];
   // La ayuda queda abierta solo para la pantalla donde se pidió.
   const [ayudaDe, setAyudaDe] = useState<string | null>(null);
   const ayuda = ayudaDe === actual.ruta;
@@ -613,42 +624,16 @@ export function Marco() {
 
   return (
     <div className="marco" style={estiloMarca(colegio.marca?.color_primario)}>
-      <aside className={`lateral${abierto ? ' abierto' : ''}`}>
-        <div className="lateral-marca">
-          <span className="lateral-logo"><img src={logoDe(logo).src} alt={logo ? `Logo de ${colegio.nombre}` : 'Logo de Edunova'} /></span>
-          <div style={{ minWidth: 0 }}>
-            <strong>Edunova</strong>
-            <span style={{ fontSize: 14 }}>{colegio.nombre}</span>
-          </div>
-          <button type="button" className="boton boton-chico boton-claro boton-movil" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
-            Menú
-          </button>
-        </div>
-        <nav aria-label="Menú principal">
-          {grupos.map((g) => (
-            <div key={g}>
-              <div className="lateral-grupo">{g}</div>
-              {visibles
-                .filter((p) => p.grupo === g && !p.oculta)
-                .map((p) => (
-                  <a key={p.ruta} href={`#/${p.ruta}`} aria-current={actual.ruta === p.ruta ? 'page' : undefined} onClick={() => setAbierto(false)}>
-                    {p.nombre}
-                  </a>
-                ))}
-            </div>
-          ))}
-        </nav>
-        <div className="lateral-pie">
-          <span>
-            {estado!.usuario.nombres} {estado!.usuario.apellidos}
-            <br />
-            <small style={{ opacity: 0.8 }}>{colegio.roles.map((r) => NOMBRE_ROL[r] ?? r).join(' · ')}</small>
-          </span>
-          <button type="button" onClick={salir}>
-            Cerrar sesión
-          </button>
-        </div>
-      </aside>
+      <Lateral
+        colegio={colegio}
+        logo={{ src: logoDe(logo).src, alt: logo ? `Logo de ${colegio.nombre}` : 'Logo de Edunova' }}
+        usuario={estado!.usuario}
+        opciones={visibles.filter((p) => !p.oculta)}
+        actual={actual.ruta}
+        abierto={abierto}
+        alAbrir={setAbierto}
+        alSalir={salir}
+      />
       <main className="contenido">
         {textoAyuda && (
           <button type="button" className="boton-ayuda" aria-expanded={ayuda} aria-controls="panel-ayuda" onClick={() => setAyuda(!ayuda)}>

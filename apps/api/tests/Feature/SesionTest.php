@@ -137,3 +137,18 @@ it('la base impide dar un rol de colegio como rol de plataforma', function () {
         'rol_id' => $db->table('roles')->where('codigo', 'director')->value('id'),
     ]);
 })->throws(QueryException::class, 'ámbito plataforma');
+
+it('la sesión trae el año escolar en curso con sus periodos para cualquier rol del colegio', function () {
+    $r = enDemo(personaDemo('apoderado'), 'GET', '/auth/yo')->assertOk();
+    $cal = $r->json('colegio_activo.calendario');
+    $abierto = DB::connection('propietario')->table('anios_escolares')->where('institucion_id', demoId())->where('estado', 'abierto')->orderByDesc('anio')->first();
+    if (! $abierto) {
+        expect($cal)->toBeNull();
+
+        return;
+    }
+    expect($cal['anio'])->toBe((int) $abierto->anio)
+        ->and($cal['tipo_periodo'])->toBe($abierto->tipo_periodo)
+        ->and(collect($cal['periodos'])->pluck('numero')->all())->toBe(collect($cal['periodos'])->pluck('numero')->sort()->values()->all())
+        ->and(array_keys($cal['periodos'][0] ?? ['numero' => 1, 'nombre' => '', 'fecha_inicio' => '', 'fecha_fin' => '', 'estado' => '']))->toBe(['numero', 'nombre', 'fecha_inicio', 'fecha_fin', 'estado']);
+});
