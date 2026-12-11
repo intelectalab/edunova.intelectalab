@@ -66,5 +66,19 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Para escanear el QR del carné y tomar fotos de tareas, sustentos y trámites.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para adjuntar fotos de tareas, sustentos, trámites y mensajes.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Para entrar a Edunova con tu rostro.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para compartir la ubicación de la movilidad con las familias mientras dura el recorrido.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Para seguir compartiendo la ubicación del recorrido con la pantalla apagada, solo hasta que lo finalices.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>

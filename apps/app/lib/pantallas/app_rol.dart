@@ -13,11 +13,11 @@ import 'familia/academico.dart';
 import 'familia/avisos.dart';
 import 'familia/inicio.dart';
 import 'familia/pagos.dart';
+import 'oficina.dart';
 import 'operacion.dart';
 import 'perfil.dart';
 
 // Navegación según el rol: pestañas inferiores por grupo. Quien tiene varios roles elige el modo en Perfil.
-// Las pantallas de cada pestaña llegan por etapas (F2 familia, F3 alumno y docente, F5 operación, F6 oficina).
 
 const _iconos = <Pestana, (IconData, IconData)>{
   Pestana.inicio: (Icons.dashboard, Icons.dashboard_outlined),
@@ -76,7 +76,7 @@ class _PestanasState extends ConsumerState<_Pestanas> {
     (Grupo.docente, Pestana.revisar) => const RevisarDocente(),
     (Grupo.docente, Pestana.conducta) => const ConductaDocente(),
     (Grupo.operacion, Pestana.inicio) => const InicioOperacion(),
-    (_, Pestana.inicio) => InicioProvisional(grupo: widget.grupo),
+    (Grupo.oficina, Pestana.inicio) => const InicioOficina(),
     _ => Proximamente(pestana: p),
   };
 
@@ -111,42 +111,7 @@ class _PestanasState extends ConsumerState<_Pestanas> {
   }
 }
 
-/// Inicio mientras llegan las pantallas de cada rol: saludo y mensaje del colegio, y el anuncio.
-class InicioProvisional extends ConsumerWidget {
-  const InicioProvisional({super.key, required this.grupo});
-
-  final Grupo grupo;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tema = ref.watch(temaProvider);
-    final sesion = ref.watch(sesionProvider).sesion!;
-    final bienvenida = ref.watch(vistaProvider).value?.bienvenida;
-    return Pantalla(
-      cabecera: const Cabecera(),
-      alRecargar: ref.read(sesionProvider.notifier).refrescar,
-      children: [
-        Hoja(
-          children: [
-            Text('Hola, ${sesion.usuario.nombres}', style: tema.f(22, peso: FontWeight.w700)),
-            if (bienvenida != null && bienvenida.isNotEmpty) Text(bienvenida, style: tema.f(16).copyWith(height: 1.4)),
-          ],
-        ),
-        const BannerAnuncio(),
-        Hoja(
-          children: [
-            TituloHoja(icono: Icons.construction_outlined, titulo: 'App nueva · ${grupo.nombre}'),
-            const Vacio(
-              'Esta es la versión nueva de la app, todavía en preparación. Ya puedes ingresar y ajustar tu perfil; '
-              'las demás secciones llegan en las próximas versiones. Mientras tanto, sigue usando la app Edunova actual.',
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
+/// Una pestaña sin pantalla para ese rol (no debería verse: cada rol tiene las suyas).
 class Proximamente extends StatelessWidget {
   const Proximamente({super.key, required this.pestana});
 
