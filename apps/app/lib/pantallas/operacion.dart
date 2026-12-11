@@ -6,7 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../logica/cifrado.dart' show sha256Hex;
 import '../logica/cola.dart' show Tipo, buscarEnLista, buscarEnRuta, describir, verificar;
-import '../logica/familia.dart' show entero, hoyIso, horaDe;
+import '../logica/familia.dart' show entero, fechaDeHoy, hoyIso, horaDe;
 import '../logica/json.dart';
 import '../logica/navegacion.dart';
 import '../nucleo/api.dart';
@@ -111,6 +111,42 @@ class EstadoConexion extends ConsumerWidget {
   }
 }
 
+// ── Inicio de operación: la tarea en curso arriba y, debajo, cada función con su estado real (lo guardado en el
+// teléfono: lista del turno, marcas del recorrido, señal). Se usa de pie y con una mano: un toque para empezar.
+
+/// Lo que el inicio muestra de cada función, leído del teléfono (no pide nada al servidor: sirve sin señal).
+typedef ResumenTurno = ({Json? lista, Json? ruta, Map<String, String> marcas});
+
+final resumenTurnoProvider = FutureProvider.autoDispose<ResumenTurno>((ref) async {
+  final activo = ref.watch(recorridoProvider);
+  final cola = ref.read(colaProvider.notifier);
+  final l = await cola.leerCifrado(claveListaPorteria);
+  Json? ruta;
+  final marcas = <String, String>{};
+  if (activo != null) {
+    ruta = lista(await cola.leerCifrado(claveRutas)).where((r) => r['id'] == activo.ruta).firstOrNull;
+    // Las del servidor (si la ruta se descargó con el recorrido ya iniciado) y encima las de este teléfono.
+    final servidor = lista(ruta?['recorridos']).where((x) => x['id'] == activo.recorrido).map((x) => x['marcas']).firstOrNull;
+    if (servidor is Map) servidor.forEach((k, v) => marcas['$k'] = '$v');
+    final m = await cola.leerCifrado(claveMarcasRecorrido);
+    if (m is Map && m['recorrido'] == activo.recorrido && m['marcas'] is Map) (m['marcas'] as Map).forEach((k, v) => marcas['$k'] = '$v');
+  }
+  return (lista: l is Map ? mapa(l) : null, ruta: ruta, marcas: marcas);
+});
+
+/// Estado de una función en una línea, con su tono (atención cuando algo impide o falta para trabajar).
+({String texto, Tono tono}) estadoFuncion(ClaveOperacion fn, {required bool enLinea, Json? listaTurno}) => switch (fn) {
+  ClaveOperacion.puerta => (texto: 'También sin señal: se envía después', tono: Tono.neutro),
+  ClaveOperacion.asistencia => (texto: 'También sin señal: se envía después', tono: Tono.neutro),
+  ClaveOperacion.porteria =>
+    listaTurno == null
+        ? (texto: enLinea ? 'Falta descargar la lista del turno' : 'Sin lista: hace falta señal para descargarla', tono: Tono.atencion)
+        : (texto: 'Lista de las ${horaDe('${listaTurno['generado_at']}')}, ${lista(listaTurno['alumnos']).length} alumnos', tono: Tono.neutro),
+  ClaveOperacion.recorrido => (texto: 'Ruta, subidas y bajadas', tono: Tono.neutro),
+  ClaveOperacion.topico => enLinea ? (texto: 'Registrar una atención', tono: Tono.neutro) : (texto: 'Sin señal: se guarda lo básico', tono: Tono.neutro),
+  ClaveOperacion.comedor => enLinea ? (texto: 'Marcar a quién se sirvió', tono: Tono.neutro) : (texto: 'Necesita señal', tono: Tono.atencion),
+};
+
 class InicioOperacion extends ConsumerWidget {
   const InicioOperacion({super.key});
 
@@ -122,67 +158,394 @@ class InicioOperacion extends ConsumerWidget {
     final colegio = estado.colegio;
     final funciones = funcionesOperacion(colegio?.roles ?? const [], colegio?.modulos);
     if (funciones.contains(ClaveOperacion.recorrido)) ref.watch(retomarRecorridoProvider);
-    final enCurso = ref.watch(recorridoProvider) != null;
-    final avisoGps = ref.watch(avisoUbicacionProvider);
+    final activo = ref.watch(recorridoProvider);
+    final enLinea = ref.watch(colaProvider.select((r) => r.enLinea));
+    final resumen = ref.watch(resumenTurnoProvider).value;
+
+    Future<void> abrir(ClaveOperacion fn) async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FuncionOperacion(clave: fn)));
+      // Al volver: la lista, las marcas o el recorrido pudieron cambiar.
+      ref.invalidate(resumenTurnoProvider);
+    }
+
+    // Arriba va lo que está en curso; si no hay nada, la primera función del rol.
+    final enCurso = activo != null && funciones.contains(ClaveOperacion.recorrido);
+    final principal = enCurso || funciones.isEmpty ? null : funciones.first;
+    final resto = funciones.where((f) => f != principal && !(enCurso && f == ClaveOperacion.recorrido)).toList();
+
     return Pantalla(
       cabecera: CabeceraRol(subtitulo: ref.watch(vistaProvider).value?.bienvenida, conAvisos: false),
       alRecargar: ref.read(sesionProvider.notifier).refrescar,
       children: [
         const BarraConexion(),
         if (colegio?.estado == 'suspendido') const MensajeError('El acceso del colegio está pausado. Comunícate con el colegio.'),
-        Text('Hola, ${estado.sesion?.usuario.nombres ?? ''}', style: tema.f(20, peso: FontWeight.w700)),
-        if (enCurso)
-          Text(
-            'Recorrido en curso: la ubicación se comparte con las familias.',
-            style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.bien)),
-          ),
-        if (enCurso && avisoGps != null) MensajeError(avisoGps),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Hola, ${estado.sesion?.usuario.nombres ?? ''}', style: tema.f(22, peso: FontWeight.w700)),
+            Text(fechaDeHoy(), style: tema.f(15, color: c.suave)),
+          ],
+        ),
         if (funciones.isEmpty)
           const Hoja(children: [Vacio('Tu rol no tiene funciones en la app con los módulos que usa el colegio. Tu trabajo está en la web.')]),
-        for (final fn in funciones)
-          Semantics(
-            button: true,
-            label: '${fn.titulo}. ${fn.detalle}',
-            excludeSemantics: true,
-            child: Material(
-              color: c.acento,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FuncionOperacion(clave: fn))),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    spacing: 14,
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(color: c.sobreAcento.withAlpha(0x2E), borderRadius: BorderRadius.circular(14)),
-                        child: Icon(_iconos[fn], size: 30, color: c.sobreAcento),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              fn.titulo,
-                              style: tema.f(19, peso: FontWeight.w700, color: c.sobreAcento),
-                            ),
-                            Text(fn.detalle, style: tema.f(14, color: c.sobreAcento)),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right, size: 24, color: c.sobreAcento),
-                    ],
+        if (enCurso) PanelRecorrido(activo: activo, ruta: resumen?.ruta, marcas: resumen?.marcas ?? const {}, alAbrir: () => abrir(ClaveOperacion.recorrido)),
+        if (principal != null)
+          _FuncionPrincipal(
+            fn: principal,
+            estado: estadoFuncion(principal, enLinea: enLinea, listaTurno: resumen?.lista),
+            alAbrir: () => abrir(principal),
+          ),
+        if (resto.isNotEmpty)
+          // Una sola hoja con filas y líneas finas (sin el espacio entre hijos de Hoja): se lee como una tablilla.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.tarjeta,
+              borderRadius: BorderRadius.circular(radioHoja),
+              border: tema.acc.contraste ? Border.all(color: c.borde) : null,
+              boxShadow: tema.acc.contraste ? null : sombraHoja,
+            ),
+            child: Column(
+              children: [
+                for (final (i, fn) in resto.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, indent: 72, color: c.borde),
+                  _FilaFuncion(
+                    fn: fn,
+                    estado: estadoFuncion(fn, enLinea: enLinea, listaTurno: resumen?.lista),
+                    alAbrir: () => abrir(fn),
                   ),
-                ),
-              ),
+                ],
+              ],
             ),
           ),
         const EstadoConexion(),
         const BannerAnuncio(),
       ],
+    );
+  }
+}
+
+/// El recorrido en curso: lo único llamativo del inicio. Cada alumno es un asiento que se llena al marcarlo, y el
+/// GPS dice si las familias ven la movilidad.
+class PanelRecorrido extends ConsumerWidget {
+  const PanelRecorrido({super.key, required this.activo, required this.ruta, required this.marcas, required this.alAbrir});
+
+  final RecorridoActivo activo;
+  final Json? ruta;
+  final Map<String, String> marcas;
+  final VoidCallback alAbrir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    final aviso = ref.watch(avisoUbicacionProvider);
+    final alumnos = lista(ruta?['alumnos']);
+    final tipos = [for (final a in alumnos) marcas['${a['asignacion_id']}']];
+    final listos = tipos.where((t) => t == 'subio' || t == 'bajo').length;
+    final noSubieron = tipos.where((t) => t == 'no_subio').length;
+    final faltan = tipos.where((t) => t == null).length;
+    final vuelta = activo.sentido == 'vuelta';
+    final cuenta = [
+      '$listos ${vuelta ? (listos == 1 ? 'bajó' : 'bajaron') : (listos == 1 ? 'subió' : 'subieron')}',
+      if (noSubieron > 0) '$noSubieron no ${noSubieron == 1 ? 'subió' : 'subieron'}',
+      if (faltan > 0) '$faltan por marcar',
+    ].join(', ');
+    final sobre = c.sobreAcento;
+    return Semantics(
+      container: true,
+      label:
+          'Recorrido en curso: ${ruta?['nombre'] ?? 'tu ruta'}, ${vuelta ? 'vuelta' : 'ida'}. ${alumnos.isEmpty ? '' : '$cuenta. '}'
+          '${aviso ?? 'Las familias ven la movilidad.'}',
+      child: Material(
+        color: c.acento,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: alAbrir,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      Icon(Icons.directions_bus_rounded, size: 30, color: sobre),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Recorrido en curso',
+                              style: tema.f(14, peso: FontWeight.w600, color: sobre.withAlpha(0xD9)),
+                            ),
+                            Text(
+                              '${ruta?['nombre'] ?? 'Tu ruta'}, ${vuelta ? 'vuelta' : 'ida'}',
+                              style: tema.f(20, peso: FontWeight.w700, color: sobre),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (alumnos.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [for (final t in tipos) _Asiento(tipo: t, color: sobre)],
+                    ),
+                    Text(
+                      cuenta,
+                      style: tema.f(15, peso: FontWeight.w600, color: sobre),
+                    ),
+                  ],
+                  // El GPS: en verde claro si comparte; si no, el aviso sobre fondo blanco para que no se pierda.
+                  if (aviso == null)
+                    Row(
+                      spacing: 8,
+                      children: [
+                        _Pulso(color: sobre),
+                        Expanded(
+                          child: Text('Las familias ven la movilidad', style: tema.f(15, color: sobre)),
+                        ),
+                      ],
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: c.tarjeta, borderRadius: BorderRadius.circular(10)),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: [
+                          Icon(Icons.location_off_outlined, size: 22, color: colorTono(tema, Tono.mal)),
+                          Expanded(
+                            child: Text(
+                              aviso,
+                              style: tema.f(14, peso: FontWeight.w600, color: colorTono(tema, Tono.mal)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    spacing: 4,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Abrir la ruta',
+                          style: tema.f(16, peso: FontWeight.w700, color: sobre),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, size: 24, color: sobre),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un alumno de la ruta: lleno si subió (o bajó), tachado si no subió, vacío si falta marcarlo.
+class _Asiento extends StatelessWidget {
+  const _Asiento({required this.tipo, required this.color});
+
+  final String? tipo;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final listo = tipo == 'subio' || tipo == 'bajo';
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: listo ? color : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withAlpha(listo ? 0xFF : 0x99), width: 2),
+      ),
+      child: tipo == 'no_subio' ? Icon(Icons.close, size: 14, color: color.withAlpha(0xB3)) : null,
+    );
+  }
+}
+
+/// Punto que late mientras se comparte la ubicación (quieto si el teléfono pide menos movimiento).
+class _Pulso extends StatefulWidget {
+  const _Pulso({required this.color});
+
+  final Color color;
+
+  @override
+  State<_Pulso> createState() => _PulsoState();
+}
+
+class _PulsoState extends State<_Pulso> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      unawaited(_c.repeat());
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 22,
+    height: 22,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 10 + 12 * _c.value,
+            height: 10 + 12 * _c.value,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withAlpha((0x66 * (1 - _c.value)).round())),
+          ),
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// La función principal del rol cuando no hay nada en curso: el botón grande del color del colegio.
+class _FuncionPrincipal extends ConsumerWidget {
+  const _FuncionPrincipal({required this.fn, required this.estado, required this.alAbrir});
+
+  final ClaveOperacion fn;
+  final ({String texto, Tono tono}) estado;
+  final VoidCallback alAbrir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    final sobre = c.sobreAcento;
+    return Semantics(
+      button: true,
+      label: '${fn.titulo}. ${estado.texto}',
+      excludeSemantics: true,
+      child: Material(
+        color: c.acento,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: alAbrir,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 20, 14, 20),
+            child: Row(
+              spacing: 14,
+              children: [
+                Icon(_iconos[fn], size: 40, color: sobre),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        fn.titulo,
+                        style: tema.f(21, peso: FontWeight.w700, color: sobre),
+                      ),
+                      Text(
+                        estado.texto,
+                        style: tema.f(15, peso: estado.tono == Tono.atencion ? FontWeight.w700 : FontWeight.w400, color: sobre),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 28, color: sobre),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Otra función del rol: una fila de la hoja, con su estado debajo del nombre.
+class _FilaFuncion extends ConsumerWidget {
+  const _FilaFuncion({required this.fn, required this.estado, required this.alAbrir});
+
+  final ClaveOperacion fn;
+  final ({String texto, Tono tono}) estado;
+  final VoidCallback alAbrir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final c = tema.c;
+    final atencion = estado.tono == Tono.atencion;
+    return Semantics(
+      button: true,
+      label: '${fn.titulo}. ${estado.texto}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: alAbrir,
+        borderRadius: BorderRadius.circular(radioHoja),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 68),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+            child: Row(
+              spacing: 14,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: c.suaveAcento, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(_iconos[fn], size: 24, color: c.acento),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(fn.titulo, style: tema.f(17, peso: FontWeight.w700)),
+                      Row(
+                        spacing: 6,
+                        children: [
+                          if (atencion) Icon(Icons.error_outline, size: 16, color: colorTono(tema, Tono.atencion)),
+                          Flexible(
+                            child: Text(
+                              estado.texto,
+                              style: tema.f(14, peso: atencion ? FontWeight.w600 : FontWeight.w400, color: atencion ? colorTono(tema, Tono.atencion) : c.suave),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 24, color: c.suave),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

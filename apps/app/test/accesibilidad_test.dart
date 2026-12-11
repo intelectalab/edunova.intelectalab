@@ -1,5 +1,6 @@
 import 'package:edunova_app/main.dart';
 import 'package:edunova_app/nucleo/sesion.dart';
+import 'package:edunova_app/pantallas/operacion.dart' show PanelRecorrido;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,7 @@ Future<void> recorrer(WidgetTester t, ServidorFalso srv, {List<String> pestanas 
 }
 
 void main() {
+  probarPanel();
   testWidgets('familia: inicio, pagos y académico', (t) => recorrer(t, servidor(), pestanas: ['Pagos', 'Académico']));
   testWidgets('alumno: inicio', (t) => recorrer(t, alumno()));
   testWidgets('docente: inicio y conducta', (t) => recorrer(t, docente(), pestanas: ['Conducta']));
@@ -79,4 +81,52 @@ void main() {
     ),
   );
   testWidgets('operación: inicio y portería', (t) => recorrer(t, operacion.servidor(['porteria'], ['CAL', 'POR']), funcion: 'Recojo y salidas'));
+}
+
+// El panel del recorrido en curso del inicio de operación: con letra muy grande, alto contraste y una ruta larga
+// no se desborda, y cuenta bien las marcas (también en la vuelta).
+void probarPanel() {
+  for (final (sentido, cuenta) in [('ida', '2 subieron, 1 no subió, 9 por marcar'), ('vuelta', '2 bajaron, 1 no subió, 9 por marcar')]) {
+    testWidgets('operación: panel del recorrido en curso ($sentido)', (t) async {
+      t.view
+        ..physicalSize = const Size(1080, 2340)
+        ..devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final tel = TelefonoFalso()..token = 'T1';
+      tel.preferencias[claveAccesibilidad] = '{"escala":1.5,"contraste":true}';
+      final ruta = {
+        'nombre': 'Ruta de prueba Miraflores con un nombre largo',
+        'alumnos': [
+          for (var i = 1; i <= 12; i++) {'asignacion_id': i, 'nombres': 'Alumno $i'},
+        ],
+      };
+      final marca = sentido == 'ida' ? 'subio' : 'bajo';
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: falsos(tel, operacion.servidor(['conductor'], ['MOV'])),
+          child: MaterialApp(
+            home: Scaffold(
+              body: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: ListView(
+                  children: [
+                    PanelRecorrido(
+                      activo: (recorrido: 5, ruta: 3, sentido: sentido),
+                      ruta: ruta,
+                      marcas: {'1': marca, '2': marca, '3': 'no_subio'},
+                      alAbrir: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text(cuenta), findsOneWidget);
+      expect(find.text('Las familias ven la movilidad'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }
