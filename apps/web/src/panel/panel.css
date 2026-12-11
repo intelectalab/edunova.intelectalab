@@ -10,35 +10,31 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  width: 248px;
+  width: 272px;
   flex-shrink: 0;
-  background: var(--en-menu-lateral);
+  background: var(--en-navy);
   color: #fff;
   display: flex;
   flex-direction: column;
-  padding: 16px 10px;
-  gap: 4px;
-  overflow-y: auto;
+  padding: 18px 12px 12px;
+  gap: 14px;
 }
 
+/* El colegio primero: es su sistema. Edunova queda como firma. */
 .lateral-marca {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 14px;
+  gap: 12px;
+  padding: 0 6px;
 }
 
 .lateral-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: #fff;
-  color: var(--en-menu-lateral);
   display: grid;
   place-items: center;
-  font-family: var(--en-fuente-titulos);
-  font-weight: 700;
-  font-size: 20px;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -50,69 +46,302 @@
   object-fit: contain;
 }
 
-.lateral-marca strong {
-  display: block;
-  font-family: var(--en-fuente-titulos);
-  font-size: 18px;
-}
-
-.lateral-marca small {
-  display: block;
-  font-size: 12px;
-  opacity: 0.8;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.lateral-grupo {
-  margin: 14px 8px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.65;
-}
-
-.lateral a {
+.lateral-colegio {
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: var(--en-radio-md);
-  color: #fff;
-  text-decoration: none;
-  font-size: 15px;
+  flex-direction: column;
+  gap: 1px;
 }
 
-.lateral a:hover {
-  background: rgba(255, 255, 255, 0.1);
+.lateral-colegio strong {
+  font-family: var(--en-fuente-titulos);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-.lateral a[aria-current='page'] {
-  background: #fff;
-  color: var(--en-navy);
+.lateral-colegio span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* ── Calendario escolar: un tramo por bimestre o trimestre, ancho según sus días, lleno hasta hoy. */
+.calendario {
+  margin: 0 6px;
+  padding: 12px 12px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calendario-cinta {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+  margin-bottom: 9px;
+}
+
+.calendario-tramo {
+  position: relative;
+  flex-basis: 0;
+  min-width: 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.calendario-tramo > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--en-lima);
+}
+
+.calendario-tramo.actual {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.calendario strong {
+  font-family: var(--en-fuente-titulos);
+  font-size: 14px;
   font-weight: 600;
 }
 
-.lateral-pie {
-  margin-top: auto;
-  padding: 12px 8px 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-  font-size: 14px;
+.calendario > span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lateral-cuerpo {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+.lateral-buscar {
+  margin: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.lateral-buscar:focus-within {
+  background: #fff;
+  color: var(--en-texto2);
+}
+
+.lateral-buscar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+}
+
+.lateral-buscar:focus-within input {
+  color: var(--en-texto);
+}
+
+.lateral-buscar input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.lateral-buscar kbd {
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.lateral-buscar:focus-within kbd {
+  display: none;
+}
+
+.lateral nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.lateral .icono {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.lateral-grupo > button,
+.lateral-directo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-family: var(--en-fuente-titulos);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lateral-grupo > button span {
+  flex: 1;
+}
+
+.lateral-grupo > button:hover,
+.lateral-directo:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lateral-grupo .flecha {
+  opacity: 0.6;
+  transition: transform 0.15s ease;
+}
+
+.lateral-grupo > button[aria-expanded='true'] .flecha {
+  transform: rotate(90deg);
+}
+
+/* El grupo de la pantalla actual se distingue aun plegado. */
+.lateral-grupo.con-actual > button {
+  color: #fff;
+}
+
+.lateral-grupo.con-actual > button[aria-expanded='false'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lateral-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px 21px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.lateral-items[hidden] {
+  display: none;
+}
+
+.lateral-items a,
+.lateral-resultados a {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.lateral-items a:hover,
+.lateral-resultados a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.lateral-items a[aria-current='page'],
+.lateral-resultados a[aria-current='page'],
+.lateral-directo[aria-current='page'] {
+  background: #fff;
+  color: var(--en-navy);
+  font-weight: 600;
+}
+
+.lateral-resultados a:first-child:not([aria-current='page']) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.lateral-resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 6px;
+}
+
+.lateral-vacio {
+  margin: 4px 16px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lateral-pie {
+  padding: 12px 8px 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lateral-usuario {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.lateral-usuario strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lateral-usuario small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
 .lateral-pie button {
-  height: 36px;
-  border-radius: var(--en-radio-md);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   background: transparent;
   color: #fff;
   cursor: pointer;
   font: inherit;
+  font-size: 14px;
+}
+
+.lateral-pie button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .contenido {
@@ -122,10 +351,7 @@
 }
 
 .migas {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
   color: var(--en-texto2);
 }
 
@@ -360,9 +586,8 @@
 
 .tabla th {
   text-align: left;
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--en-texto2);
   padding: 10px 10px;
   border-bottom: 1px solid var(--en-linea);
@@ -596,12 +821,14 @@
     width: 100%;
   }
 
-  .lateral nav {
+  .lateral .lateral-cuerpo,
+  .lateral .calendario {
     display: none;
   }
 
-  .lateral.abierto nav {
-    display: block;
+  .lateral.abierto .lateral-cuerpo,
+  .lateral.abierto .calendario {
+    display: flex;
   }
 
   .lateral .lateral-pie {
@@ -649,8 +876,10 @@
 }
 
 .lateral a:focus-visible,
+.lateral-grupo > button:focus-visible,
 .lateral-pie button:focus-visible {
-  outline-color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .boton:active:not(:disabled) {
@@ -738,9 +967,9 @@
   height: 34px;
   padding: 0 14px 0 6px;
   border-radius: 999px;
-  border: 1px solid var(--en-linea2);
-  background: var(--en-tarjeta);
-  color: var(--en-primario-activo, var(--en-primario));
+  border: 0;
+  background: transparent;
+  color: var(--en-texto2);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -748,7 +977,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: var(--en-sombra-1);
+}
+
+.boton-ayuda:hover,
+.boton-ayuda[aria-expanded='true'] {
+  background: var(--en-suave);
+  color: var(--en-texto);
 }
 
 .boton-ayuda span {
@@ -1118,4 +1352,65 @@
   .vista-app-previa {
     position: static;
   }
+}
+
+/* ── Inicio: el índice de pantallas por área (como el índice de un cuaderno), en una sola hoja. */
+.inicio-titulo h1 {
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+
+.indice {
+  background: var(--en-tarjeta);
+  border: 1px solid var(--en-linea);
+  border-radius: var(--en-radio-lg);
+  box-shadow: var(--en-sombra-1);
+  padding: 8px 28px 20px;
+  columns: 3 260px;
+  column-gap: 40px;
+}
+
+.indice-area {
+  break-inside: avoid;
+  padding-top: 18px;
+}
+
+.indice-area h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--en-navy);
+}
+
+.indice-area h2 .icono {
+  color: var(--en-primario);
+}
+
+.indice-area ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 29px;
+}
+
+.indice-area a {
+  display: block;
+  padding: 5px 0;
+  color: var(--en-texto);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.indice-area a:hover {
+  color: var(--en-primario);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.indice-area a:focus-visible {
+  outline: 2px solid var(--en-primario);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

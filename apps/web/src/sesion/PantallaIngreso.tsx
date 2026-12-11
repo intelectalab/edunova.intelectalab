@@ -126,7 +126,7 @@ function AccesoDemo() {
   return (
     <section className="ingreso-demo" aria-labelledby="titulo-demo">
       <h2 id="titulo-demo">¿Quieres conocer Edunova?</h2>
-      <p className="ingreso-ayuda">Entra a la demostración de {opciones.colegio ?? 'un colegio de prueba'} sin contraseña. Elige cómo quieres verlo:</p>
+      <p>Entra sin contraseña a {opciones.colegio ?? 'un colegio de prueba'} y míralo como lo ve cada persona del colegio.</p>
       <div className="ingreso-roles">
         {opciones.roles.map((r) => (
           <button key={r.codigo} type="button" className="ingreso-opcion" disabled={entrando !== null} onClick={async () => {
@@ -139,13 +139,16 @@ function AccesoDemo() {
               setEntrando(null);
             }
           }}>
-            <b>{NOMBRE_ROL[r.codigo] ?? r.nombre}</b>
-            <small>{entrando === r.codigo ? 'Entrando…' : DESCRIPCION_ROL[r.codigo] ?? ''}</small>
+            <span>
+              <b>{NOMBRE_ROL[r.codigo] ?? r.nombre}</b>
+              <small>{entrando === r.codigo ? 'Entrando…' : DESCRIPCION_ROL[r.codigo] ?? ''}</small>
+            </span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           </button>
         ))}
       </div>
       {error && <p role="alert" className="ingreso-error">{error}</p>}
-      <p className="ingreso-nota">Son datos ficticios: puedes probar todo sin miedo a romper nada real.</p>
+      <p className="ingreso-pie-demo">Son datos ficticios: puedes probar todo sin romper nada real.</p>
     </section>
   );
 }
@@ -196,8 +199,21 @@ export function PantallaIngreso() {
   const eligiendo = estado?.debe_elegir_colegio;
   const sinColegio = estado !== null && estado.colegios.length === 0;
 
+  const normal = !sinColegio && !eligiendo && !recuperando;
   return (
-    <main className="ingreso">
+    <main className="ingreso ingreso-doble">
+      <section className="ingreso-lado" aria-label="Edunova">
+        <div className="ingreso-marca ingreso-marca-clara">
+          <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
+          <div>
+            <strong>Edunova</strong>
+            <small>Gestión escolar</small>
+          </div>
+        </div>
+        <p className="ingreso-lema">Una sola cuenta para la dirección, los docentes y las familias del colegio.</p>
+        {normal && <AccesoDemo />}
+      </section>
+      <div className="ingreso-principal">
       <div className="ingreso-tarjeta">
         <Marca />
         {sinColegio ? (
@@ -241,11 +257,11 @@ export function PantallaIngreso() {
               {enviando ? 'Ingresando…' : 'Ingresar'}
             </button>
             <button type="button" className="ingreso-enlace" onClick={() => setRecuperando(true)}>¿Olvidaste tu contraseña?</button>
-            <p className="ingreso-nota">Los apoderados ingresan con su DNI; la primera vez reciben una invitación por correo o WhatsApp.</p>
+            <p className="ingreso-ayuda">Las familias ingresan con su DNI. La primera vez reciben una invitación por correo o WhatsApp para crear su contraseña.</p>
           </form>
-          <AccesoDemo />
           </>
         )}
+      </div>
       </div>
     </main>
   );

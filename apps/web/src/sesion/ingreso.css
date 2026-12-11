@@ -220,3 +220,194 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
 }
+
+/* ── Dos puertas: a la izquierda la marca y la demostración (azul de la marca), a la derecha el ingreso. */
+.ingreso-doble {
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 7fr;
+  place-items: stretch;
+  padding: 0;
+  background: var(--en-fondo);
+}
+
+.ingreso-lado {
+  background: var(--en-navy);
+  color: #fff;
+  padding: 40px clamp(24px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ingreso-marca-clara {
+  margin: 0;
+}
+
+.ingreso-marca-clara strong {
+  display: block;
+  font-family: var(--en-fuente-titulos);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.ingreso-marca-clara small {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 14px;
+}
+
+.ingreso-marca-clara .ingreso-logo {
+  background: #fff;
+}
+
+.ingreso-lema {
+  margin: 8px 0 0;
+  max-width: 22ch;
+  font-family: var(--en-fuente-titulos);
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.ingreso-lado .ingreso-demo {
+  margin-top: auto;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ingreso-lado .ingreso-demo h2 {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ingreso-lado .ingreso-demo > p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.75);
+  max-width: 44ch;
+}
+
+.ingreso-lado .ingreso-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ingreso-lado .ingreso-opcion {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+}
+
+.ingreso-lado .ingreso-opcion > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ingreso-lado .ingreso-opcion small {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 14px;
+}
+
+.ingreso-lado .ingreso-opcion svg {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.ingreso-lado .ingreso-opcion:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ingreso-lado .ingreso-opcion:hover svg {
+  opacity: 1;
+}
+
+.ingreso-lado .ingreso-opcion:focus-visible {
+  outline-color: #fff;
+}
+
+.ingreso-pie-demo {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.ingreso-lado .ingreso-error {
+  margin-top: 10px;
+}
+
+.ingreso-principal {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+
+.ingreso-doble .ingreso-tarjeta {
+  width: min(400px, 100%);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ingreso-doble .ingreso-pila {
+  gap: 14px;
+}
+
+.ingreso-doble .ingreso-pila h1 {
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+
+.ingreso-doble .ingreso-campo input {
+  height: 46px;
+  background: #fff;
+}
+
+.ingreso-doble .ingreso-boton {
+  height: 46px;
+  font-size: 16px;
+}
+
+/* La marca pequeña sobre el formulario solo en el celular (en la computadora ya está en el lado azul). */
+.ingreso-doble .ingreso-tarjeta > .ingreso-marca {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .ingreso-doble {
+    grid-template-columns: 1fr;
+  }
+
+  .ingreso-doble .ingreso-tarjeta > .ingreso-marca {
+    display: flex;
+  }
+
+  .ingreso-lado > .ingreso-marca-clara {
+    display: none;
+  }
+
+  /* En el celular, primero el ingreso; la marca arriba en una franja y la demostración al final. */
+  .ingreso-principal {
+    order: 1;
+    padding: 28px 20px 36px;
+  }
+
+  .ingreso-lado {
+    order: 2;
+    padding: 28px 20px 32px;
+  }
+
+  .ingreso-lema {
+    font-size: 22px;
+  }
+}
