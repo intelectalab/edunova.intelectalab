@@ -44,13 +44,13 @@ export function Cifras({ contadores }: { contadores: Contador[] }) {
   if (contadores.length === 0) return null;
 
   return (
-    <section ref={ref} aria-label={landing.cifras} className="w-full bg-surface py-space-xl">
-      <ul className="max-w-7xl mx-auto px-margin-mobile md:px-margin grid grid-cols-2 lg:grid-cols-4 gap-space-md">
+    <section ref={ref} aria-label={landing.cifras} className="w-full bg-background">
+      <ul className="max-w-7xl mx-auto px-margin-mobile md:px-margin grid grid-cols-2 lg:grid-cols-4 border-y border-surface-container-high">
         {contadores.map((c) => {
           const actual = Math.round(c.valor * progreso);
           return (
-            <li key={c.label} className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-xs">
-              <span className="font-display-lg text-headline-lg md:text-display-lg text-primary tabular-nums" aria-hidden="true">
+            <li key={c.label} className="py-space-lg px-space-md lg:px-space-lg flex flex-col gap-space-xs border-surface-container-high [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l max-lg:[&:nth-child(n+3)]:border-t">
+              <span className="font-display-lg text-headline-lg md:text-[3rem] md:leading-none text-primary tabular-nums" aria-hidden="true">
                 {c.prefijo}
                 {actual}
                 {c.sufijo}
@@ -60,7 +60,7 @@ export function Cifras({ contadores }: { contadores: Contador[] }) {
                 {c.valor}
                 {c.sufijo} {c.label}
               </span>
-              <span aria-hidden="true" className="font-body-sm text-body-sm text-secondary">
+              <span aria-hidden="true" className="font-body-md text-body-md text-secondary max-w-[26ch]">
                 {c.label}
               </span>
             </li>

@@ -38,7 +38,7 @@ export function Planes({ datos, planes, complementos, oferta, notaLegal, selecto
   return (
     <section id="planes" aria-labelledby="titulo-planes" className="w-full py-space-2xl bg-surface scroll-mt-28">
       <div className="max-w-7xl mx-auto px-margin-mobile md:px-margin">
-        <Encabezado id="titulo-planes" insignia={datos.insignia} titulo={datos.titulo} descripcion={datos.descripcion} centrado />
+        <Encabezado id="titulo-planes" insignia={datos.insignia} titulo={datos.titulo} descripcion={datos.descripcion} />
 
         {conSelector && (
           <div role="group" aria-label={`${datos.mensual} / ${datos.anual}`} className="mx-auto mb-space-xl flex w-fit rounded-full bg-surface-container p-1">

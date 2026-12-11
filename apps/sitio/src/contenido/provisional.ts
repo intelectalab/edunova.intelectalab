@@ -17,7 +17,6 @@ export const sitio = {
 
 /** EDUN-242 · Textos fijos de la cabecera de la landing (lo editable viene de cms.secciones). */
 export const landing = {
-  panelCms: 'Panel CMS',
   atencion: 'Atención Lima:',
   pais: 'Perú',
   menuPrincipal: 'Menú principal',
@@ -37,30 +36,21 @@ export const landing = {
   cerrarVideo: 'Cerrar video',
   porAnio: '/ año',
   estrellas: (n: number) => `${n} de 5 estrellas`,
-  mockupDescripcion: 'Ilustración del panel de Edunova con datos de un colegio de ejemplo.',
-  mockup: {
-    producto: 'Edunova',
+  mockupDescripcion: 'Ilustración: un día en un colegio de ejemplo, de la puerta de entrada a la casa, registrado en Edunova.',
+  /** Agenda del hero: un día en un colegio de ejemplo (datos ficticios, decorativa). */
+  agenda: {
+    dia: 'Martes 13 de abril',
     colegio: 'Colegio de ejemplo',
-    periodo: 'Ciclo 2027 · II Bimestre',
-    saludo: 'Buenos días, María',
-    resumen: 'Resumen del día.',
-    kpis: [
-      { etiqueta: 'Matriculados', valor: '842', icono: 'groups' },
-      { etiqueta: 'Asistencia', valor: '94.6%', icono: 'check_circle' },
-      { etiqueta: 'Cobranza', valor: '87%', icono: 'payments' },
-      { etiqueta: 'Morosidad', valor: '6.2%', icono: 'warning' },
+    ahora: 'Ahora',
+    momentos: [
+      { hora: '7:42', area: 'Portería', texto: 'Valeria Quispe ingresó con su carné. Su familia ya tiene el aviso.' },
+      { hora: '8:05', area: '3.° A', texto: 'Asistencia tomada: 29 de 30 presentes.' },
+      { hora: '10:15', area: 'Tesorería', texto: 'Pensión de abril pagada en línea, con su boleta.' },
+      { hora: '11:30', area: 'Comunicación', texto: 'Notas de la competencia registradas para el bimestre.' },
+      { hora: '13:30', area: 'Movilidad', texto: 'La ruta Miraflores salió con 12 alumnos.' },
+      { hora: '19:00', area: 'Familia', texto: 'En la app: ingreso, notas, pago y la ruta de hoy.' },
     ],
-    grafico: 'Cobranza de pensiones 2027',
-    barras: [
-      { mes: 'Mar', valor: 98 },
-      { mes: 'Abr', valor: 97 },
-      { mes: 'May', valor: 96 },
-      { mes: 'Jun', valor: 95 },
-      { mes: 'Jul', valor: 94 },
-      { mes: 'Ago', valor: 93 },
-      { mes: 'Set', valor: 91 },
-      { mes: 'Oct', valor: 87 },
-    ],
+    actual: 3,
   },
 };
 

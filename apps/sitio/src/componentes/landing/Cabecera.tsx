@@ -6,7 +6,7 @@ import type { ItemMenu } from '@/lib/landing';
 const A_CONFIRMAR = '[A CONFIRMAR]';
 
 /**
- * EDUN-242 · Barra superior (aviso, Panel CMS y teléfono) y navegación fija de la landing
+ * EDUN-242 · Barra superior (aviso y teléfono; el equipo entra al Panel CMS desde el ingreso único) y navegación fija de la landing
  * (prototipo #inicio). El teléfono se oculta en celular; sin dato muestra «[A CONFIRMAR]».
  */
 export function Cabecera({ aviso, telefono, menu, urlIngreso }: { aviso: string; telefono: string | null; menu: ItemMenu[]; urlIngreso: string }) {
@@ -19,11 +19,6 @@ export function Cabecera({ aviso, telefono, menu, urlIngreso }: { aviso: string;
             <span className="truncate">{aviso}</span>
           </p>
           <div className="hidden md:flex items-center gap-space-md shrink-0">
-            <Link href="/cms" className="text-primary-fixed hover:text-on-primary flex items-center gap-space-xs">
-              <span>{landing.panelCms}</span>
-              <Icono nombre="arrow_forward" tamano="sm" />
-            </Link>
-            <span aria-hidden="true" className="w-px h-3 bg-primary-container" />
             <span className="text-primary-fixed-dim">
               {landing.atencion} {telefono || A_CONFIRMAR}
             </span>
@@ -34,12 +29,13 @@ export function Cabecera({ aviso, telefono, menu, urlIngreso }: { aviso: string;
         <div className="max-w-7xl mx-auto h-full px-margin-mobile md:px-margin flex items-center justify-between gap-space-md">
           <div className="flex items-center gap-space-xl">
             <Link href="/" className="flex items-center gap-space-sm">
-              <span aria-hidden="true" className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center font-headline-md text-headline-md text-on-primary font-bold">
+              <span aria-hidden="true" className="relative w-10 h-10 rounded-lg bg-primary flex items-center justify-center font-headline-md text-headline-md text-on-primary font-bold">
                 {sitio.marca.charAt(0)}
+                <span className="absolute right-1.5 top-[45%] w-1.5 h-1.5 rounded-full bg-lima" />
               </span>
               <span className="flex flex-col">
                 <span className="font-headline-sm text-headline-sm text-primary leading-tight font-semibold tracking-tight">{sitio.marca}</span>
-                <span className="font-label-sm text-label-sm text-secondary uppercase tracking-widest">{landing.pais}</span>
+                <span className="font-label-sm text-label-sm text-secondary">{landing.pais}</span>
               </span>
             </Link>
             <nav aria-label={landing.menuPrincipal} className="hidden lg:flex items-center gap-space-xs">

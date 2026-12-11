@@ -33,6 +33,8 @@ const config: Config = {
         hover: 'var(--accion-hover)',
         texto: 'var(--accion-texto)',
       },
+      /* Verde lima del kit de Edunova: solo para marcas (nudos, puntos), nunca para texto sobre blanco. */
+      lima: '#86b84a',
       'on-primary-fixed': '#001c37',
       'tertiary-fixed-dim': '#72daa9',
       'on-error': '#ffffff',
