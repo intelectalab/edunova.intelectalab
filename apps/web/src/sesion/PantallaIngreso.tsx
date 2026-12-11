@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ErrorApi } from '../api/cliente';
 import { useSesion } from './contexto';
 import './ingreso.css';
@@ -17,14 +17,54 @@ const NOMBRE_ROL: Record<string, string> = {
   alumno: 'Alumno',
 };
 
-function Marca() {
+const ANIO = new Date().getFullYear();
+
+/** Un día en el colegio, de la puerta a la casa: el hilo del panel de marca (es una secuencia real). */
+const DIA = [
+  ['7:45', 'Ingreso por la puerta con el carné'],
+  ['8:00', 'Asistencia en el aula'],
+  ['11:30', 'Notas por competencia'],
+  ['13:30', 'Salida, recojo y movilidad'],
+  ['19:00', 'La familia ve el día en la app'],
+] as const;
+
+/**
+ * Estructura de las pantallas de acceso (ingreso, segundo factor, contraseña nueva).
+ * En la computadora: panel de marca a la izquierda y el formulario a la derecha.
+ * En el celular: una franja de marca arriba y el formulario debajo.
+ */
+export function MarcoIngreso({ children, pie }: { children: ReactNode; pie?: ReactNode }) {
   return (
-    <div className="ingreso-marca">
-      <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
-      <div>
-        <h2>Edunova</h2>
-        <small>Gestión escolar</small>
-      </div>
+    <div className="acceso">
+      <aside className="acceso-marca" aria-label="Edunova">
+        <div className="acceso-logo">
+          <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
+          <strong>Edunova</strong>
+        </div>
+        <div>
+          <p className="acceso-titular">Todo el día escolar, en una sola cuenta.</p>
+          <p className="acceso-texto">La dirección, los docentes y las familias entran por aquí, y cada uno ve lo suyo:</p>
+        </div>
+        <ol className="acceso-dia" aria-label="Un día en el colegio">
+          {DIA.map(([hora, texto]) => (
+            <li key={hora}><time>{hora}</time>{texto}</li>
+          ))}
+        </ol>
+        <p className="acceso-derechos">© {ANIO} Edunova</p>
+      </aside>
+      <header className="acceso-franja">
+        <div className="acceso-logo">
+          <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
+          <strong>Edunova</strong>
+        </div>
+        <p>Todo el día escolar, en una sola cuenta.</p>
+      </header>
+      <main className="acceso-principal">
+        <div className="acceso-columna">
+          {children}
+          {pie}
+        </div>
+      </main>
     </div>
   );
 }
@@ -72,9 +112,7 @@ export function PantallaRestablecer({ token, correo, alTerminar }: { token: stri
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   return (
-    <main className="ingreso">
-      <div className="ingreso-tarjeta">
-        <Marca />
+    <MarcoIngreso>
         {listo ? (
           <div className="ingreso-pila">
             <h1>Contraseña creada</h1>
@@ -108,8 +146,7 @@ export function PantallaRestablecer({ token, correo, alTerminar }: { token: stri
             <button type="submit" className="ingreso-boton" disabled={enviando || password.length < 10}>{enviando ? 'Guardando…' : 'Guardar contraseña'}</button>
           </form>
         )}
-      </div>
-    </main>
+    </MarcoIngreso>
   );
 }
 
@@ -201,21 +238,7 @@ export function PantallaIngreso() {
 
   const normal = !sinColegio && !eligiendo && !recuperando;
   return (
-    <main className="ingreso ingreso-doble">
-      <section className="ingreso-lado" aria-label="Edunova">
-        <div className="ingreso-marca ingreso-marca-clara">
-          <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
-          <div>
-            <strong>Edunova</strong>
-            <small>Gestión escolar</small>
-          </div>
-        </div>
-        <p className="ingreso-lema">Una sola cuenta para la dirección, los docentes y las familias del colegio.</p>
-        {normal && <AccesoDemo />}
-      </section>
-      <div className="ingreso-principal">
-      <div className="ingreso-tarjeta">
-        <Marca />
+    <MarcoIngreso pie={normal ? <AccesoDemo /> : null}>
         {sinColegio ? (
           <div className="ingreso-pila">
             <h1>Sin colegio asignado</h1>
@@ -241,9 +264,11 @@ export function PantallaIngreso() {
         ) : recuperando ? (
           <Recuperar alVolver={() => setRecuperando(false)} />
         ) : (
-          <>
           <form className="ingreso-pila" onSubmit={alEnviar} noValidate>
-            <h1>Ingresa a tu cuenta</h1>
+            <div className="ingreso-cabeza">
+              <h1>Ingresa a tu cuenta</h1>
+              <p className="ingreso-ayuda">Con tu DNI o correo y tu contraseña. Entrarás a lo que te corresponde.</p>
+            </div>
             <label className="ingreso-campo">
               <span>DNI o correo</span>
               <input autoComplete="username" value={usuario} onChange={(e) => setUsuario(e.target.value)} required />
@@ -252,17 +277,16 @@ export function PantallaIngreso() {
               <span>Contraseña</span>
               <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </label>
+            <div className="ingreso-olvido">
+              <button type="button" className="ingreso-enlace" onClick={() => setRecuperando(true)}>¿Olvidaste tu contraseña?</button>
+            </div>
             {error && <p role="alert" className="ingreso-error">{error}</p>}
             <button type="submit" className="ingreso-boton" disabled={enviando}>
               {enviando ? 'Ingresando…' : 'Ingresar'}
             </button>
-            <button type="button" className="ingreso-enlace" onClick={() => setRecuperando(true)}>¿Olvidaste tu contraseña?</button>
-            <p className="ingreso-ayuda">Las familias ingresan con su DNI. La primera vez reciben una invitación por correo o WhatsApp para crear su contraseña.</p>
+            <p className="ingreso-nota-familia">Las familias ingresan con su DNI. La primera vez reciben una invitación por correo o WhatsApp para crear su contraseña.</p>
           </form>
-          </>
         )}
-      </div>
-      </div>
-    </main>
+    </MarcoIngreso>
   );
 }

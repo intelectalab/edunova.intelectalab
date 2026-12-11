@@ -1,50 +1,167 @@
-/* Pantalla de ingreso (prototipo: loginHTML). Colores y radios de packages/tokens. */
-.ingreso {
+/* Pantallas de acceso: ingreso, segundo factor, invitación y contraseña nueva.
+   Estructura: panel de marca (navy) con el hilo de un día en el colegio a la izquierda y el
+   formulario sobre blanco a la derecha. En el celular, una franja de marca arriba. */
+
+.acceso {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background: linear-gradient(180deg, var(--en-fondo), var(--en-suave2));
-}
-
-.ingreso-tarjeta {
-  width: min(420px, 100%);
-  padding: 28px;
+  display: flex;
   background: var(--en-tarjeta);
-  border-radius: var(--en-radio-lg);
-  box-shadow: var(--en-sombra-2);
 }
 
-.ingreso-marca {
+/* ── Panel de marca ── */
+
+.acceso-marca {
+  position: relative;
+  width: 44%;
+  max-width: 640px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 40px 48px;
+  overflow: hidden;
+  background: var(--en-navy);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.acceso-logo {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
 }
 
-.ingreso-marca h2 {
+.acceso-logo strong {
+  font-family: var(--en-fuente-titulos);
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.acceso-titular {
   margin: 0;
-  font-size: 18px;
-  color: var(--en-navy);
+  max-width: 16ch;
+  font-family: var(--en-fuente-titulos);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #fff;
 }
 
-.ingreso-marca small,
-.ingreso-ayuda,
-.ingreso-opcion small {
-  color: var(--en-texto2);
+.acceso-texto {
+  margin: 16px 0 0;
+  max-width: 38ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* El hilo del día: una línea punteada que une las horas, con nudos en verde lima en los extremos. */
+.acceso-dia {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0 0 0 30px;
+  list-style: none;
+}
+
+.acceso-dia::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 0 5px, transparent 5px 9px);
+}
+
+.acceso-dia li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+  animation: acceso-hito 0.4s ease-out backwards;
+}
+
+.acceso-dia li:nth-child(2) { animation-delay: 0.06s; }
+.acceso-dia li:nth-child(3) { animation-delay: 0.12s; }
+.acceso-dia li:nth-child(4) { animation-delay: 0.18s; }
+.acceso-dia li:nth-child(5) { animation-delay: 0.24s; }
+
+.acceso-dia li::before {
+  content: '';
+  position: absolute;
+  left: -29px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--en-navy);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.acceso-dia li:first-child::before,
+.acceso-dia li:last-child::before {
+  background: var(--en-lima);
+  border-color: var(--en-lima);
+}
+
+.acceso-dia time {
+  min-width: 44px;
+  font-family: var(--en-fuente-titulos);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@keyframes acceso-hito {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.acceso-derechos {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* En el celular la marca es una franja arriba. */
+.acceso-franja {
+  display: none;
+}
+
+/* ── Formulario ── */
+
+.acceso-principal {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 40px;
+}
+
+.acceso-columna {
+  width: 100%;
+  max-width: 384px;
 }
 
 .ingreso-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
-  background: var(--en-menu-lateral);
-  color: #fff;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #fff;
   display: grid;
   place-items: center;
-  font-family: var(--en-fuente-titulos);
-  font-weight: 700;
-  font-size: 22px;
   overflow: hidden;
 }
 
@@ -57,60 +174,85 @@
 .ingreso-pila {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+.ingreso-cabeza {
+  margin-bottom: 8px;
 }
 
 .ingreso-pila h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   color: var(--en-navy);
+}
+
+.ingreso-cabeza .ingreso-ayuda {
+  margin-top: 8px;
 }
 
 .ingreso-ayuda {
   margin: 0;
   font-size: 14px;
+  line-height: 1.5;
+  color: var(--en-texto2);
 }
 
 .ingreso-campo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 14px;
   font-weight: 600;
   color: var(--en-texto);
 }
 
 .ingreso-campo input {
-  height: 42px;
+  height: 44px;
   padding: 0 12px;
-  border: 1.5px solid var(--en-linea2);
-  border-radius: var(--en-radio-md);
+  border: 1px solid var(--en-linea2);
+  border-radius: var(--en-radio-sm);
+  background: #fff;
   font: inherit;
+  font-size: 15px;
   font-weight: 400;
   color: var(--en-texto);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.ingreso-campo input:focus-visible,
-.ingreso-opcion:focus-visible,
-.ingreso-boton:focus-visible {
-  outline: 2px solid var(--en-primario);
-  outline-offset: 2px;
+.ingreso-campo input:hover {
+  border-color: var(--en-placeholder);
+}
+
+.ingreso-campo input:focus {
+  outline: none;
+  border-color: var(--en-primario);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--en-primario) 22%, transparent);
+}
+
+.ingreso-olvido {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
 }
 
 .ingreso-boton {
-  height: 40px;
+  height: 44px;
   border: 0;
-  border-radius: var(--en-radio-md);
-  background: var(--en-primario);
+  border-radius: var(--en-radio-sm);
+  background: var(--en-navy);
   color: #fff;
-  font-family: var(--en-fuente-titulos);
-  font-weight: 500;
-  font-size: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .ingreso-boton:hover {
-  background: var(--en-primario-hover);
+  background: var(--en-primario-activo);
 }
 
 .ingreso-boton:disabled,
@@ -119,14 +261,73 @@
   cursor: progress;
 }
 
+.ingreso-campo input:focus-visible,
+.ingreso-opcion:focus-visible,
+.ingreso-boton:focus-visible,
+.ingreso-enlace:focus-visible {
+  outline: 2px solid var(--en-primario);
+  outline-offset: 2px;
+}
+
+.ingreso-enlace {
+  align-self: center;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  padding: 2px;
+  color: var(--en-primario);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ingreso-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ingreso-error,
+.ingreso-ok,
+.ingreso-nota {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--en-radio-sm);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ingreso-error {
+  background: var(--en-rojo-suave);
+  color: var(--en-rojo);
+}
+
+.ingreso-ok {
+  background: var(--en-lima-suave);
+  color: var(--en-lima-tinta);
+}
+
+.ingreso-nota {
+  border: 1px solid var(--en-linea);
+  background: var(--en-suave);
+  color: var(--en-texto);
+}
+
+.ingreso-nota-familia {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--en-texto2);
+}
+
 .ingreso-opcion {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   padding: 12px 14px;
-  border: 1.5px solid var(--en-linea);
-  border-radius: 10px;
+  border: 1px solid var(--en-linea2);
+  border-radius: var(--en-radio-md);
   background: #fff;
   color: var(--en-texto);
   font: inherit;
@@ -134,79 +335,21 @@
   cursor: pointer;
 }
 
+.ingreso-opcion small {
+  color: var(--en-texto2);
+}
+
 .ingreso-opcion:hover {
   border-color: var(--en-primario);
   background: var(--en-suave2);
 }
 
-.ingreso-error {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--en-radio-md);
-  background: var(--en-rojo-suave);
-  color: var(--en-rojo);
-  font-size: 14px;
-}
-
-.ingreso-nota {
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid #c7daf8;
-  border-radius: 10px;
-  background: #f3f7fe;
-  font-size: 14px;
-  color: var(--en-texto);
-}
-
-/* EDUN-38 · Enlaces secundarios (código de respaldo, salir). */
-.ingreso-enlace {
-  border: 0;
-  background: none;
-  color: var(--en-primario);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px;
-  text-decoration: underline;
-}
-
-/* Formas fáciles de entrar: recuperar la contraseña y acceso de demostración. */
-.ingreso-enlace {
-  align-self: center;
-  border: 0;
-  background: none;
-  padding: 4px;
-  color: var(--en-primario);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.ingreso-enlace:focus-visible {
-  outline: 2px solid var(--en-primario);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.ingreso-ok {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--en-radio-md);
-  background: #ecfdf5;
-  color: #065f46;
-  font-size: 14px;
-}
+/* ── Demostración por rol (solo en el servidor de pruebas), debajo del ingreso ── */
 
 .ingreso-demo {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--en-linea2);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--en-linea);
 }
 
 .ingreso-demo h2 {
@@ -215,199 +358,100 @@
   color: var(--en-navy);
 }
 
+.ingreso-demo > p {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--en-texto2);
+}
+
 .ingreso-roles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-/* ── Dos puertas: a la izquierda la marca y la demostración (azul de la marca), a la derecha el ingreso. */
-.ingreso-doble {
-  display: grid;
-  grid-template-columns: minmax(340px, 5fr) 7fr;
-  place-items: stretch;
-  padding: 0;
-  background: var(--en-fondo);
-}
-
-.ingreso-lado {
-  background: var(--en-navy);
-  color: #fff;
-  padding: 40px clamp(24px, 4vw, 56px);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
-.ingreso-marca-clara {
-  margin: 0;
-}
-
-.ingreso-marca-clara strong {
-  display: block;
-  font-family: var(--en-fuente-titulos);
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.ingreso-marca-clara small {
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 14px;
-}
-
-.ingreso-marca-clara .ingreso-logo {
-  background: #fff;
-}
-
-.ingreso-lema {
-  margin: 8px 0 0;
-  max-width: 22ch;
-  font-family: var(--en-fuente-titulos);
-  font-size: clamp(26px, 2.6vw, 34px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-
-.ingreso-lado .ingreso-demo {
-  margin-top: auto;
-  padding-top: 22px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.ingreso-lado .ingreso-demo h2 {
-  margin: 0 0 4px;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.ingreso-lado .ingreso-demo > p {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: rgba(255, 255, 255, 0.75);
-  max-width: 44ch;
-}
-
-.ingreso-lado .ingreso-roles {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ingreso-lado .ingreso-opcion {
+.ingreso-demo .ingreso-opcion {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #fff;
+  gap: 8px;
+  padding: 9px 10px 9px 12px;
 }
 
-.ingreso-lado .ingreso-opcion > span {
+.ingreso-demo .ingreso-opcion > span {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  min-width: 0;
 }
 
-.ingreso-lado .ingreso-opcion small {
-  color: rgba(255, 255, 255, 0.65);
+.ingreso-demo .ingreso-opcion b {
   font-size: 14px;
 }
 
-.ingreso-lado .ingreso-opcion svg {
+/* La descripción del rol va en el nombre accesible; a la vista solo el rol. */
+.ingreso-demo .ingreso-opcion small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ingreso-demo .ingreso-opcion svg {
   flex-shrink: 0;
-  opacity: 0.6;
+  color: var(--en-placeholder);
 }
 
-.ingreso-lado .ingreso-opcion:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.ingreso-lado .ingreso-opcion:hover svg {
-  opacity: 1;
-}
-
-.ingreso-lado .ingreso-opcion:focus-visible {
-  outline-color: #fff;
+.ingreso-demo .ingreso-opcion:hover svg {
+  color: var(--en-primario);
 }
 
 .ingreso-pie-demo {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--en-texto2);
 }
 
-.ingreso-lado .ingreso-error {
+.ingreso-demo .ingreso-error {
   margin-top: 10px;
 }
 
-.ingreso-principal {
-  display: grid;
-  place-items: center;
-  padding: 40px 24px;
-}
+/* ── Celular y tableta ── */
 
-.ingreso-doble .ingreso-tarjeta {
-  width: min(400px, 100%);
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.ingreso-doble .ingreso-pila {
-  gap: 14px;
-}
-
-.ingreso-doble .ingreso-pila h1 {
-  font-size: 28px;
-  letter-spacing: -0.01em;
-  margin-bottom: 6px;
-}
-
-.ingreso-doble .ingreso-campo input {
-  height: 46px;
-  background: #fff;
-}
-
-.ingreso-doble .ingreso-boton {
-  height: 46px;
-  font-size: 16px;
-}
-
-/* La marca pequeña sobre el formulario solo en el celular (en la computadora ya está en el lado azul). */
-.ingreso-doble .ingreso-tarjeta > .ingreso-marca {
-  display: none;
-}
-
-@media (max-width: 860px) {
-  .ingreso-doble {
-    grid-template-columns: 1fr;
+@media (max-width: 1023px) {
+  .acceso {
+    flex-direction: column;
   }
 
-  .ingreso-doble .ingreso-tarjeta > .ingreso-marca {
-    display: flex;
-  }
-
-  .ingreso-lado > .ingreso-marca-clara {
+  .acceso-marca {
     display: none;
   }
 
-  /* En el celular, primero el ingreso; la marca arriba en una franja y la demostración al final. */
-  .ingreso-principal {
-    order: 1;
-    padding: 28px 20px 36px;
+  .acceso-franja {
+    display: block;
+    padding: 20px 20px 24px;
+    background: var(--en-navy);
   }
 
-  .ingreso-lado {
-    order: 2;
-    padding: 28px 20px 32px;
+  .acceso-franja p {
+    margin: 16px 0 0;
+    font-family: var(--en-fuente-titulos);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
   }
 
-  .ingreso-lema {
-    font-size: 22px;
+  .acceso-principal {
+    align-items: flex-start;
+    padding: 32px 20px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso-dia li {
+    animation: none;
   }
 }

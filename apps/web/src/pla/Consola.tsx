@@ -408,6 +408,9 @@ function Ficha({ id }: { id: number }) {
 }
 
 /** Consola de la plataforma (staff de Edunova con segundo factor). */
+/** Panel CMS del sitio (Next): en el servidor comparte dominio; en local corre en el puerto 3000. */
+const URL_CMS = import.meta.env.VITE_CMS_URL ?? (import.meta.env.DEV ? 'http://localhost:3000/cms' : '/cms');
+
 export function Consola() {
   const { estado, salir } = useSesion();
   useRuta();
@@ -456,6 +459,12 @@ export function Consola() {
           <a href="#/parametros" aria-current={seccion === 'parametros' ? 'page' : undefined}>
             Parámetros legales
           </a>
+          {estado!.roles_plataforma.includes('superadmin') && (
+            <>
+              <div className="lateral-grupo">Sitio web</div>
+              <a href={URL_CMS}>Panel CMS</a>
+            </>
+          )}
         </nav>
         <div className="lateral-pie">
           <span>

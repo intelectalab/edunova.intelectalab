@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/cliente';
 import { mensajeError } from '../panel/utilidades';
 import '../sesion/ingreso.css';
-import { LOGO_EDUNOVA } from '../panel/logo';
+import { MarcoIngreso } from '../sesion/PantallaIngreso';
 
 type Invitacion = { colegio: string; nombres: string; apellidos: string; email: string | null; tiene_password: boolean };
 
@@ -39,15 +39,7 @@ export function PantallaInvitacion({ token, alTerminar }: { token: string; alTer
   }
 
   return (
-    <main className="ingreso">
-      <div className="ingreso-tarjeta">
-        <div className="ingreso-marca">
-          <span className="ingreso-logo" aria-hidden="true"><img src={LOGO_EDUNOVA} alt="" /></span>
-          <div>
-            <h2>Edunova</h2>
-            <small>Gestión escolar</small>
-          </div>
-        </div>
+    <MarcoIngreso>
         {listo ? (
           <div className="ingreso-pila">
             <h1>¡Listo!</h1>
@@ -96,7 +88,6 @@ export function PantallaInvitacion({ token, alTerminar }: { token: string; alTer
             </button>
           </form>
         )}
-      </div>
-    </main>
+    </MarcoIngreso>
   );
 }
