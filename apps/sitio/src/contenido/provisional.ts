@@ -715,6 +715,7 @@ export const cmsIngreso = {
   errorFaltanDatos: 'Escribe tu correo o DNI y tu contraseña.',
   errorSinAcceso: 'Tu usuario no tiene acceso al Panel CMS. Los colegios administran su información en la web de gestión.',
   errorConexion: 'No pudimos conectar con Edunova. Inténtalo de nuevo en unos minutos.',
+  paseVencido: 'El enlace desde la consola venció o ya se usó. Vuelve a abrir el Panel CMS desde la consola, o ingresa aquí.',
 };
 
 /** EDUN-226 · Pantalla 403 del Panel CMS. */

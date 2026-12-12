@@ -64,3 +64,14 @@ test('el inicio de sesión del panel no tiene violaciones serias ni críticas', 
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
 });
+
+test('desde la consola: un pase válido abre el panel sin contraseña y uno vencido vuelve al ingreso con el aviso', async ({ page }) => {
+  await page.goto('/cms/entrar?pase=' + 'p'.repeat(48));
+  await expect(page).toHaveURL(/\/cms$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto('/cms/entrar?pase=' + 'x'.repeat(48));
+  await expect(page).toHaveURL(/\/cms\/ingresar\?pase=vencido$/);
+  await expect(page.getByRole('status')).toContainText('venció o ya se usó');
+});

@@ -240,11 +240,30 @@
   border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 
+/* Consola de la plataforma: grupos fijos (sin plegar) y un botón que se ve como enlace. */
+.lateral-titulo {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  font-family: var(--en-fuente-titulos);
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.lateral-enlace {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .lateral-items[hidden] {
   display: none;
 }
 
 .lateral-items a,
+.lateral-items .lateral-enlace,
 .lateral-resultados a {
   display: flex;
   align-items: center;
@@ -258,6 +277,7 @@
 }
 
 .lateral-items a:hover,
+.lateral-items .lateral-enlace:hover,
 .lateral-resultados a:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
@@ -1167,6 +1187,7 @@ select.control {
 }
 
 .lateral a:focus-visible,
+.lateral-enlace:focus-visible,
 .lateral-grupo > button:focus-visible,
 .lateral-pie button:focus-visible {
   outline: 2px solid #fff;
