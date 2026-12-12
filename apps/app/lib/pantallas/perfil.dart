@@ -49,7 +49,8 @@ class PerfilPantalla extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(u.nombreCompleto, style: tema.f(18, peso: FontWeight.w700)),
-                      if (u.email != null) Text(u.email!, style: tema.f(14, color: c.suave)),
+                      // Un espacio invisible tras la @: si el correo no cabe, se parte ahí y no a mitad del dominio.
+                      if (u.email != null) Text(u.email!.replaceFirst('@', '@\u200B'), style: tema.f(14, color: c.suave)),
                       Text(colegio.nombre, style: tema.f(14, color: c.suave)),
                     ],
                   ),
@@ -164,9 +165,10 @@ class _PreferenciasState extends ConsumerState<_Preferencias> with Envio {
     final l = _lista;
     if (l == null) return Text('Cargando…', style: tema.f(15, color: tema.c.suave));
     if (l.isEmpty) return const Vacio('No se pudieron leer tus preferencias de avisos.');
+    final tipos = tiposDeAviso(gruposDe(ref.watch(sesionProvider).colegio?.roles ?? const []));
     return Column(
       children: [
-        for (final p in l)
+        for (final p in l.where((p) => tipos == null || tipos.contains(p['tipo'])))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(p['nombre'] as String? ?? '', style: tema.f(16)),
@@ -177,4 +179,11 @@ class _PreferenciasState extends ConsumerState<_Preferencias> with Envio {
       ],
     );
   }
+}
+
+/// Avisos que le llegan a cada quien: la familia y el alumno, todos; el docente, comunicados, tareas y soporte; el
+/// personal de operación y de oficina, comunicados y soporte. null = todos.
+Set<String>? tiposDeAviso(List<Grupo> grupos) {
+  if (grupos.contains(Grupo.familia) || grupos.contains(Grupo.alumno)) return null;
+  return {'comunicados', 'soporte', if (grupos.contains(Grupo.docente)) 'tareas'};
 }

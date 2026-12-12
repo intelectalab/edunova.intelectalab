@@ -334,17 +334,21 @@ class BotonGrande extends ConsumerWidget {
         disabledBackgroundColor: (fondo ?? tema.c.acento).withAlpha(0xB3),
         disabledForegroundColor: sobre,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 10,
-        children: [
-          if (cargando)
-            SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: sobre))
-          else if (icono != null)
-            Icon(icono, size: 20),
-          Flexible(child: Text(cargando ? 'Un momento…' : titulo, textAlign: TextAlign.center)),
-        ],
-      ),
+      // Mientras carga, solo el indicador (con su nombre para lectores de pantalla): el texto «Un momento…» junto al
+      // indicador se partía en dos líneas en los botones angostos (mitad de ancho).
+      child: cargando
+          ? Semantics(
+              label: 'Un momento…',
+              child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: sobre)),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                if (icono != null) Icon(icono, size: 20),
+                Flexible(child: Text(titulo, textAlign: TextAlign.center)),
+              ],
+            ),
     );
   }
 }

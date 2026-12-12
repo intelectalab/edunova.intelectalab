@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -27,6 +28,19 @@ Future<bool> pedirPermisoUbicacion({bool preguntar = true}) async {
   return p == LocationPermission.whileInUse || p == LocationPermission.always;
 }
 
+/// Permiso de notificaciones (Android 13 o más): sin él, el aviso fijo «Recorrido en curso» no se ve y el conductor
+/// no sabe que comparte su ubicación. No bloquea el recorrido: el servicio de ubicación funciona igual.
+Future<bool> pedirPermisoNotificaciones() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+  try {
+    return await const MethodChannel('pe.edunova/permisos').invokeMethod<bool>('notificaciones') ?? false;
+  } on MissingPluginException {
+    return true;
+  } on PlatformException {
+    return false;
+  }
+}
+
 typedef RecorridoActivo = ({int recorrido, int ruta, String sentido});
 
 final recorridoProvider = NotifierProvider<RecorridoNotifier, RecorridoActivo?>(RecorridoNotifier.new);
@@ -46,7 +60,11 @@ final retomarRecorridoProvider = FutureProvider<void>((ref) async {
   final n = ref.read(recorridoProvider.notifier);
   if (ref.read(recorridoProvider) != null) return;
   final r = await n.guardado();
-  if (r != null && await pedirPermisoUbicacion(preguntar: false)) await n.iniciar(r);
+  if (r != null && await pedirPermisoUbicacion(preguntar: false)) {
+    await n.iniciar(r);
+    // Un recorrido iniciado antes de que la app pidiera este permiso también debe verse en el aviso fijo.
+    await pedirPermisoNotificaciones();
+  }
 });
 
 class RecorridoNotifier extends Notifier<RecorridoActivo?> {
@@ -89,6 +107,8 @@ class RecorridoNotifier extends Notifier<RecorridoActivo?> {
             foregroundNotificationConfig: const ForegroundNotificationConfig(
               notificationTitle: 'Recorrido en curso',
               notificationText: 'Edunova comparte la ubicación de la movilidad con las familias hasta que finalices el recorrido.',
+              // El bus de res/drawable (sin él, Android muestra un cuadrado genérico).
+              notificationIcon: AndroidResource(name: 'ic_recorrido'),
               enableWakeLock: true,
             ),
           )

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El ícono del aviso del recorrido se pide por nombre desde Dart: que la reducción de recursos no lo quite. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_recorrido" />
