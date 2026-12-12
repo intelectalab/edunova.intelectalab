@@ -159,7 +159,10 @@ class InicioOperacion extends ConsumerWidget {
     final funciones = funcionesOperacion(colegio?.roles ?? const [], colegio?.modulos);
     if (funciones.contains(ClaveOperacion.recorrido)) ref.watch(retomarRecorridoProvider);
     final activo = ref.watch(recorridoProvider);
-    final enLinea = ref.watch(colaProvider.select((r) => r.enLinea));
+    final red = ref.watch(colaProvider);
+    final enLinea = red.enLinea;
+    // Con señal y nada por enviar no hay nada que avisar: la barra solo aparece cuando importa.
+    final conAvisoDeRed = !red.enLinea || red.pendientes > 0 || red.sincronizando || red.errores.isNotEmpty;
     final resumen = ref.watch(resumenTurnoProvider).value;
 
     Future<void> abrir(ClaveOperacion fn) async {
@@ -174,10 +177,11 @@ class InicioOperacion extends ConsumerWidget {
     final resto = funciones.where((f) => f != principal && !(enCurso && f == ClaveOperacion.recorrido)).toList();
 
     return Pantalla(
-      cabecera: CabeceraRol(subtitulo: ref.watch(vistaProvider).value?.bienvenida, conAvisos: false),
+      // Solo el colegio arriba: el saludo con la fecha va debajo y el mensaje de bienvenida es para las familias.
+      cabecera: const CabeceraRol(subtitulo: '', conAvisos: false),
       alRecargar: ref.read(sesionProvider.notifier).refrescar,
       children: [
-        const BarraConexion(),
+        if (conAvisoDeRed) const BarraConexion(),
         if (colegio?.estado == 'suspendido') const MensajeError('El acceso del colegio está pausado. Comunícate con el colegio.'),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,8 +221,8 @@ class InicioOperacion extends ConsumerWidget {
               ],
             ),
           ),
+        // Sin el anuncio del colegio: esta es la pantalla de trabajo del personal.
         const EstadoConexion(),
-        const BannerAnuncio(),
       ],
     );
   }
@@ -292,11 +296,15 @@ class PanelRecorrido extends ConsumerWidget {
                     ],
                   ),
                   if (alumnos.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [for (final t in tipos) _Asiento(tipo: t, color: sobre)],
-                    ),
+                    // Un asiento por alumno se lee bien en rutas chicas; en las grandes, una barra por tramos.
+                    if (tipos.length <= maxAsientos)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [for (final t in tipos) _Asiento(tipo: t, color: sobre)],
+                      )
+                    else
+                      _BarraAvance(listos: listos, noSubieron: noSubieron, faltan: faltan, color: sobre),
                     Text(
                       cuenta,
                       style: tema.f(15, peso: FontWeight.w600, color: sobre),
@@ -355,6 +363,33 @@ class PanelRecorrido extends ConsumerWidget {
 }
 
 /// Un alumno de la ruta: lleno si subió (o bajó), tachado si no subió, vacío si falta marcarlo.
+/// Desde cuántos alumnos el panel deja los asientos y muestra la barra de avance.
+const maxAsientos = 20;
+
+/// Barra de la ruta en tres tramos: los que ya subieron (lleno), los que no subieron (medio) y los que faltan (tenue).
+class _BarraAvance extends StatelessWidget {
+  const _BarraAvance({required this.listos, required this.noSubieron, required this.faltan, required this.color});
+
+  final int listos;
+  final int noSubieron;
+  final int faltan;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tramo(int n, int alfa) => n == 0
+        ? const SizedBox.shrink()
+        : Expanded(
+            flex: n,
+            child: ColoredBox(color: color.withAlpha(alfa)),
+          );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(height: 12, child: Row(spacing: 2, children: [tramo(listos, 0xFF), tramo(noSubieron, 0x80), tramo(faltan, 0x33)])),
+    );
+  }
+}
+
 class _Asiento extends StatelessWidget {
   const _Asiento({required this.tipo, required this.color});
 
