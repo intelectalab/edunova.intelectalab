@@ -136,7 +136,12 @@ class _MovilidadHijo extends ConsumerWidget {
         TituloHoja(icono: Icons.directions_bus_outlined, titulo: '${h['alumno']}', derecha: Insignia(estado.texto, estado.tono)),
         Text('${h['ruta']}${h['placa'] != null ? ' · placa ${h['placa']}' : ''}', style: tema.f(14, color: c.suave)),
         if (unidad != null || paradero != null) MapaMovilidad(unidad: unidad, paradero: paradero, trazo: trazo),
-        Text('Paradero ${h['paradero']}${h['hora_estimada'] != null ? ' · pasa a las ${h['hora_estimada']}' : ''}', style: tema.f(15, peso: FontWeight.w600)),
+        Text(
+          // Si el colegio ya llamó «Paradero …» al paradero, no se repite la palabra.
+          '${'${h['paradero']}'.toLowerCase().startsWith('paradero') ? '' : 'Paradero '}${h['paradero']}'
+          '${h['hora_estimada'] != null ? ' · pasa a las ${h['hora_estimada']}' : ''}',
+          style: tema.f(15, peso: FontWeight.w600),
+        ),
         if (distancia != null) Text('La unidad está a ${distanciaLegible(distancia)} de tu paradero.', style: tema.f(15)),
         if (vivo != null && senalVieja(vivo['posicion_at'] as String?))
           Text(
@@ -432,7 +437,7 @@ class _RecojoState extends ConsumerState<Recojo> with Envio {
       children: [
         const TituloHoja(icono: Icons.directions_walk, titulo: 'Recojo y salidas'),
         if (hijos.length > 1) Fichas(opciones: hijos, valor: hijo, alElegir: (v) => setState(() => _hijo = v)),
-        if (autorizados.isNotEmpty) Text('Pueden recogerlo', style: tema.f(15, peso: FontWeight.w700)),
+        if (autorizados.isNotEmpty) Text('Quiénes pueden recoger', style: tema.f(15, peso: FontWeight.w700)),
         for (final x in autorizados)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

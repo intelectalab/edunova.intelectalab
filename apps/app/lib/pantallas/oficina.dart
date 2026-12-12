@@ -127,7 +127,13 @@ class _Asistencia extends ConsumerWidget {
           ],
         ),
         Text(
-          '${entero(a['matriculados']) ?? 0} matriculados${sinRegistro > 0 ? ' · ${plural(sinRegistro, 'sin registrar aún', 'sin registrar aún')}' : ''}'
+          // Sin clases hoy (sábado, feriado o vacaciones) no hay nada «sin registrar».
+          '${entero(a['matriculados']) ?? 0} matriculados'
+          '${a['dia_de_clases'] == false
+              ? ' · hoy no hay clases'
+              : sinRegistro > 0
+              ? ' · ${plural(sinRegistro, 'sin registrar aún', 'sin registrar aún')}'
+              : ''}'
           '${(entero(a['justificadas']) ?? 0) > 0 ? ' · ${plural(entero(a['justificadas'])!, 'justificada', 'justificadas')}' : ''}',
           style: tema.f(14, color: tema.c.suave),
         ),

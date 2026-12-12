@@ -194,8 +194,13 @@ class AppPersonal
         }
         $t = '%'.mb_strtolower(trim($texto)).'%';
 
-        return DB::table('alumnos')->whereNull('eliminado_at')->whereRaw("lower(apellido_paterno || ' ' || coalesce(apellido_materno, '') || ' ' || nombres) like ?", [$t])
-            ->orderBy('apellido_paterno')->limit(10)->get(['id', 'apellido_paterno', 'apellido_materno', 'nombres'])->map(fn ($a) => (array) $a)->all();
+        // Con su sección (la de la matrícula más reciente): con dos alumnos del mismo nombre, así se distinguen.
+        return DB::table('alumnos as a')->whereNull('a.eliminado_at')
+            ->whereRaw("lower(a.apellido_paterno || ' ' || coalesce(a.apellido_materno, '') || ' ' || a.nombres) like ?", [$t])
+            ->orderBy('a.apellido_paterno')->orderBy('a.nombres')->limit(10)
+            ->get(['a.id', 'a.apellido_paterno', 'a.apellido_materno', 'a.nombres', DB::raw("(select g.nombre || ' ' || s.nombre from matriculas m join secciones s on s.id = m.seccion_id
+                join grados g on g.id = s.grado_id where m.alumno_id = a.id and m.estado = 'matriculado' order by m.anio_escolar_id desc limit 1) as seccion")])
+            ->map(fn ($a) => (array) $a)->all();
     }
 
     /**

@@ -67,6 +67,8 @@ class InicioOficina
             'matriculados' => $matriculados, 'presentes' => $p + $t, 'tardanzas' => $t, 'faltas' => $f, 'justificadas' => $j,
             'sin_registro' => max(0, $matriculados - $registrados),
             'porcentaje' => $registrados ? (int) round(($p + $t) * 100 / $registrados) : null,
+            // Sábado, feriado o vacaciones: «sin registrar» no es un pendiente.
+            'dia_de_clases' => app(DiaDeClases::class)->hoy($anio ? (int) $anio : null),
         ];
     }
 

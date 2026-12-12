@@ -30,6 +30,8 @@ void main() {
       const clases = [(inicio: '07:30', fin: '08:15', area: 'Mat', seccionId: 1, seccion: '3.° A', ambiente: null)];
       expect(asistenciaPendiente(secciones, clases).map((s) => s.id), [1]);
       expect(asistenciaPendiente(secciones, []).map((s) => s.id), [1, 3]);
+      // Sábado, feriado o vacaciones: no se pide la asistencia.
+      expect(asistenciaPendiente(secciones, [], diaDeClases: false), isEmpty);
     });
 
     test('al tocar un alumno pasa de presente a tardanza, falta y vuelve', () {

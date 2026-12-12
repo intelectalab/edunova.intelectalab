@@ -8,6 +8,7 @@ use App\Modulos\AUL\Services\Tareas;
 use App\Modulos\CAL\Services\Asistencia;
 use App\Modulos\PLA\Services\ModulosColegio;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -104,8 +105,7 @@ class InicioAula
         $anio = (int) DB::table('anios_escolares')->orderByRaw("estado = 'abierto' desc")->orderByDesc('anio')->value('id');
         $hoy = now()->toDateString();
         $secciones = in_array('CAL', $activos, true) && $anio ? collect($this->asistencia->secciones($usuario, $anio)) : collect();
-        $tomadas = $secciones->isEmpty() ? collect() : DB::table('asistencias')->whereIn('seccion_id', $secciones->pluck('id'))->where('fecha', $hoy)
-            ->whereNull('horario_sesion_id')->distinct()->pluck('seccion_id')->map(fn ($i) => (int) $i);
+        $tomadas = $secciones->isEmpty() ? collect() : $this->seccionesConAsistencia($secciones->pluck('id')->map(fn ($i) => (int) $i)->all(), $hoy);
 
         return [
             'docente' => $p ? ['id' => (int) $p->id, 'nombres' => $p->nombres, 'apellidos' => $p->apellidos] : null,
@@ -115,7 +115,27 @@ class InicioAula
                 ->orderBy('g.numero')->orderBy('s.nombre')->selectRaw("g.nombre || ' ' || s.nombre as nombre")->pluck('nombre')->all() : [],
             'por_revisar' => $p && in_array('AUL', $activos, true) ? $this->consultaPorRevisar((int) $p->id)->count() : 0,
             'modulos' => $activos,
+            // La app pide «asistencia de hoy por tomar» solo si hoy hay clases.
+            'dia_de_clases' => app(DiaDeClases::class)->hoy($anio ?: null),
         ];
+    }
+
+    /**
+     * Secciones con la asistencia del día tomada: la registró el docente (web o app) o ya están todos sus alumnos.
+     * Los ingresos por la puerta (carné o DNI) llenan la asistencia de a uno: no bastan para darla por tomada.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, int>
+     */
+    private function seccionesConAsistencia(array $ids, string $hoy)
+    {
+        $registros = DB::table('asistencias')->whereIn('seccion_id', $ids)->where('fecha', $hoy)->whereNull('horario_sesion_id')
+            ->groupBy('seccion_id')->selectRaw("seccion_id, count(distinct alumno_id) as n, bool_or(origen in ('web', 'movil')) as del_docente")->get();
+        $alumnos = DB::table('matriculas')->whereIn('seccion_id', $ids)->where('estado', 'matriculado')->groupBy('seccion_id')
+            ->selectRaw('seccion_id, count(*) as n')->pluck('n', 'seccion_id');
+
+        return $registros->filter(fn ($r) => $r->del_docente || (int) $r->n >= (int) ($alumnos[$r->seccion_id] ?? PHP_INT_MAX))
+            ->pluck('seccion_id')->map(fn ($i) => (int) $i)->values();
     }
 
     private function clasesDeHoy(int $personalId, int $anioId): array
