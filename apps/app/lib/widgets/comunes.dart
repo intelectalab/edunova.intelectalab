@@ -146,12 +146,14 @@ class Cabecera extends ConsumerWidget {
                     style: tema.f(titulo != null ? 18 : 17, peso: FontWeight.w700),
                   ),
                 ),
-                Text(
-                  subtitulo ?? (titulo != null ? nombreColegio : estado.sesion?.usuario.nombreCompleto ?? ''),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tema.f(13, color: c.suave),
-                ),
+                // Un subtítulo vacío ('') se omite: la pantalla ya dice lo suyo debajo.
+                if ((subtitulo ?? 'x').isNotEmpty)
+                  Text(
+                    subtitulo ?? (titulo != null ? nombreColegio : estado.sesion?.usuario.nombreCompleto ?? ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.f(13, color: c.suave),
+                  ),
               ],
             ),
           ),

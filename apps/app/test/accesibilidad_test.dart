@@ -1,6 +1,6 @@
 import 'package:edunova_app/main.dart';
 import 'package:edunova_app/nucleo/sesion.dart';
-import 'package:edunova_app/pantallas/operacion.dart' show PanelRecorrido;
+import 'package:edunova_app/pantallas/operacion.dart' show PanelRecorrido, maxAsientos;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,8 +86,13 @@ void main() {
 // El panel del recorrido en curso del inicio de operación: con letra muy grande, alto contraste y una ruta larga
 // no se desborda, y cuenta bien las marcas (también en la vuelta).
 void probarPanel() {
-  for (final (sentido, cuenta) in [('ida', '2 subieron, 1 no subió, 9 por marcar'), ('vuelta', '2 bajaron, 1 no subió, 9 por marcar')]) {
-    testWidgets('operación: panel del recorrido en curso ($sentido)', (t) async {
+  for (final (sentido, total, cuenta) in [
+    ('ida', 12, '2 subieron, 1 no subió, 9 por marcar'),
+    ('vuelta', 12, '2 bajaron, 1 no subió, 9 por marcar'),
+    // Ruta grande: en vez de 35 asientos, la barra de avance por tramos.
+    ('ida', 35, '2 subieron, 1 no subió, 32 por marcar'),
+  ]) {
+    testWidgets('operación: panel del recorrido en curso ($sentido, $total alumnos)', (t) async {
       t.view
         ..physicalSize = const Size(1080, 2340)
         ..devicePixelRatio = 3;
@@ -97,7 +102,7 @@ void probarPanel() {
       final ruta = {
         'nombre': 'Ruta de prueba Miraflores con un nombre largo',
         'alumnos': [
-          for (var i = 1; i <= 12; i++) {'asignacion_id': i, 'nombres': 'Alumno $i'},
+          for (var i = 1; i <= total; i++) {'asignacion_id': i, 'nombres': 'Alumno $i'},
         ],
       };
       final marca = sentido == 'ida' ? 'subio' : 'bajo';
@@ -125,6 +130,7 @@ void probarPanel() {
       );
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text(cuenta), findsOneWidget);
+      expect(find.byType(Wrap), total > maxAsientos ? findsNothing : findsOneWidget);
       expect(find.text('Las familias ven la movilidad'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
