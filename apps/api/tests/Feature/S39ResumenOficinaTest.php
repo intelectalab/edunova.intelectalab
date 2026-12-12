@@ -42,7 +42,7 @@ it('dirección ve los indicadores y resuelve desde la app lo que espera su decis
     $p = pendientesS39();
     $director = directorDemo();
     $r = enDemo($director, 'GET', '/app/oficina')->assertOk();
-    expect($r->json('asistencia'))->toHaveKeys(['matriculados', 'presentes', 'faltas', 'sin_registro', 'porcentaje'])
+    expect($r->json('asistencia'))->toHaveKeys(['matriculados', 'presentes', 'faltas', 'sin_registro', 'porcentaje', 'dia_de_clases'])
         ->and($r->json('pagos'))->toHaveKeys(['recaudado_mes', 'recaudado_mes_anterior'])
         ->and($r->json('tramites'))->toHaveKeys(['pendientes', 'por_firmar'])
         ->and($r->json('admision'))->toHaveKeys(['nuevas_semana', 'en_proceso'])

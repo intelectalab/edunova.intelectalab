@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../logica/familia.dart';
 import '../../logica/json.dart';
+import '../../logica/oficina.dart' show plural;
 import '../../logica/navegacion.dart' show Grupo, Tono, usaMensajes;
 import '../../nucleo/familia.dart';
 import '../../nucleo/sesion.dart';
@@ -26,8 +27,50 @@ class AvisosFamilia extends ConsumerWidget {
       children: [
         if (usaMensajes(Grupo.familia, ref.watch(sesionProvider).colegio?.modulos)) const AccesoMensajes(),
         const SelectorHijo(compacto: true),
+        const _SinLeerDeOtros(),
         Comunicados(alumnoId: hijo?.id),
         const Agenda(),
+      ],
+    );
+  }
+}
+
+/// La campana cuenta los comunicados sin leer de todos los hijos; aquí se ven los del hijo elegido. Si otro hijo
+/// tiene sin leer, se dice y se puede pasar a él con un toque.
+class _SinLeerDeOtros extends ConsumerWidget {
+  const _SinLeerDeOtros();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final hijo = ref.watch(hijoProvider);
+    final otros = [
+      for (final h in ref.watch(familiaProvider).value?.hijos ?? const <Hijo>[])
+        if (h.id != hijo?.id && h.comunicadosSinLeer > 0) h,
+    ];
+    if (otros.isEmpty) return const SizedBox.shrink();
+    return Hoja(
+      children: [
+        for (final h in otros)
+          InkWell(
+            onTap: () => ref.read(hijoGuardadoProvider.notifier).elegir(h.id),
+            child: Row(
+              spacing: 10,
+              children: [
+                Icon(Icons.mark_email_unread_outlined, color: tema.c.acento),
+                Expanded(
+                  child: Text(
+                    '${h.nombres.split(' ').first}: ${plural(h.comunicadosSinLeer, 'comunicado sin leer', 'comunicados sin leer')}',
+                    style: tema.f(15, peso: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  'Ver',
+                  style: tema.f(15, peso: FontWeight.w700, color: tema.c.acento),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

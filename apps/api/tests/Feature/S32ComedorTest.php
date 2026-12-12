@@ -85,7 +85,7 @@ it('EDUN-169 / 170 / 171 / 174 · inscripción con cargos, pase con QR que avisa
     expect(dueno()->table('com_consumos')->where('alumno_id', $a['alumno'])->value('cargo_id'))->not->toBeNull();
     expect(enDemo($comedor, 'POST', '/comedor/servidos', ['codigo' => $a['carne'], 'origen' => 'qr'])->json('alerta'))->toBe('Ya comió hoy.');
     $otro = alumnoComedor();
-    expect(enDemo($comedor, 'POST', '/comedor/servidos', ['codigo' => $otro['carne'], 'origen' => 'qr'])->json('alerta'))->toBe('No está inscrito en el comedor.');
+    expect(enDemo($comedor, 'POST', '/comedor/servidos', ['codigo' => $otro['carne'], 'origen' => 'qr'])->json('alerta'))->toBe('No tiene inscripción en el comedor.');
     expect(enDemo($comedor, 'POST', '/comedor/servidos', ['codigo' => 'ENNOEXISTE1', 'origen' => 'qr'])->json('ok'))->toBeFalse();
 
     enDemo($comedor, 'POST', '/comedor/servidos', ['alumno_id' => $b['alumno'], 'origen' => 'lista'])->assertOk()->assertJsonPath('ok', true);

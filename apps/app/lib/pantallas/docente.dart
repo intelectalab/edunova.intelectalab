@@ -44,7 +44,7 @@ class _InicioDocenteState extends ConsumerState<InicioDocente> {
     final datos = r.value;
     final modulos = ref.watch(sesionProvider).colegio?.modulos;
     final enCurso = datos == null ? -1 : claseEnCurso([for (final k in datos.clases) (inicio: k.inicio, fin: k.fin)]);
-    final faltan = datos == null ? const <SeccionDocente>[] : asistenciaPendiente(datos.secciones, datos.clases);
+    final faltan = datos == null ? const <SeccionDocente>[] : asistenciaPendiente(datos.secciones, datos.clases, diaDeClases: datos.diaDeClases);
     return Pantalla(
       cabecera: CabeceraRol(subtitulo: ref.watch(vistaProvider).value?.bienvenida, conAvisos: false),
       alRecargar: ref.read(sesionProvider.notifier).refrescar,
@@ -60,7 +60,11 @@ class _InicioDocenteState extends ConsumerState<InicioDocente> {
         if (datos != null) ...[
           Hoja(
             children: [
-              Text('¡${saludo()}${datos.nombres != null ? ', ${datos.nombres!.split(' ').first}' : ''}!', style: tema.f(21, peso: FontWeight.w700)),
+              // Sin ficha de personal (docente que también es de oficina), el nombre de su cuenta.
+              Text(
+                '¡${saludo()}, ${(datos.nombres ?? ref.watch(sesionProvider).sesion?.usuario.nombres ?? '').split(' ').first}!'.replaceFirst(', !', '!'),
+                style: tema.f(21, peso: FontWeight.w700),
+              ),
               Text('${fechaDeHoy()}${datos.tutorDe.isNotEmpty ? ' · Tutor(a) de ${datos.tutorDe.join(', ')}' : ''}', style: tema.f(14, color: c.suave)),
             ],
           ),

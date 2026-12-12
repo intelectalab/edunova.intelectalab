@@ -336,6 +336,9 @@ class ConversacionPantalla extends ConsumerStatefulWidget {
 class _ConversacionPantallaState extends ConsumerState<ConversacionPantalla> {
   Json? _datos;
   String? _error;
+
+  /// Aviso informativo (no es un error): el mensaje sale en el horario de atención.
+  String? _aviso;
   var _enviando = false;
   final _texto = TextEditingController();
   final _lista = ScrollController();
@@ -390,7 +393,7 @@ class _ConversacionPantallaState extends ConsumerState<ConversacionPantalla> {
       if (!mounted) return;
       _mostrar(r);
       if (contenido != null) _texto.clear();
-      if (r['entregado'] == false) setState(() => _error = 'Se entregará en el horario de atención (${horarioTexto(horarioDesde(r['horario']))}).');
+      setState(() => _aviso = r['entregado'] == false ? 'Se entregará en el horario de atención (${horarioTexto(horarioDesde(r['horario']))}).' : null);
     } on ErrorApi catch (e) {
       if (mounted) setState(() => _error = e.mensaje);
     } finally {
@@ -456,6 +459,11 @@ class _ConversacionPantallaState extends ConsumerState<ConversacionPantalla> {
             ),
           ),
           if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: MensajeError(_error)),
+          if (_error == null && _aviso != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(_aviso!, style: ref.watch(temaProvider).f(14, color: ref.watch(temaProvider).c.suave)),
+            ),
           if (d?['cerrada'] == true)
             SafeArea(
               top: false,

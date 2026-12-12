@@ -108,6 +108,7 @@ class ResumenDocente {
     this.tutorDe = const [],
     this.porRevisar = 0,
     this.modulos = const [],
+    this.diaDeClases = true,
   });
 
   factory ResumenDocente.desde(Json j) => ResumenDocente(
@@ -127,6 +128,8 @@ class ResumenDocente {
     tutorDe: textos(j['tutor_de']),
     porRevisar: entero(j['por_revisar']) ?? 0,
     modulos: textos(j['modulos']),
+    // Un servidor anterior no lo manda: se asume día de clases, como antes.
+    diaDeClases: j['dia_de_clases'] != false,
   );
 
   final String? nombres;
@@ -135,10 +138,14 @@ class ResumenDocente {
   final List<String> tutorDe;
   final int porRevisar;
   final List<String> modulos;
+
+  /// Hoy hay clases (no es fin de semana, feriado ni vacaciones fuera del año escolar).
+  final bool diaDeClases;
 }
 
-/// Secciones de hoy sin asistencia tomada (para el aviso del inicio del docente).
-List<SeccionDocente> asistenciaPendiente(List<SeccionDocente> secciones, List<ClaseHoy> clases) {
+/// Secciones de hoy sin asistencia tomada (para el aviso del inicio del docente). Sin clases hoy, ninguna.
+List<SeccionDocente> asistenciaPendiente(List<SeccionDocente> secciones, List<ClaseHoy> clases, {bool diaDeClases = true}) {
+  if (!diaDeClases) return const [];
   final conClaseHoy = {for (final c in clases) c.seccionId};
   return secciones.where((s) => !s.tomada && (conClaseHoy.isEmpty || conClaseHoy.contains(s.id))).toList();
 }

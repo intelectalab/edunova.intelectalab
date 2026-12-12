@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modulos\SEG\Services\AlmacenArchivos;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -124,6 +125,40 @@ it('el docente ve sus clases de hoy, sus secciones y lo que tiene por revisar, y
     // Otro docente no ve las entregas de este curso; un alumno no puede pedir la lista.
     expect(enDemo(personaDemo('docente'), 'GET', '/aula/por-revisar')->assertOk()->json('data'))->toBe([]);
     enDemo($a['alumnos'][0]['user'], 'GET', '/aula/por-revisar')->assertForbidden();
+});
+
+it('un ingreso por la puerta no da por tomada la asistencia de la sección; la del docente sí', function () {
+    $a = aulaApp();
+    $tomada = fn () => collect(enDemo($a['docente'], 'GET', '/app/docente')->json('secciones'))->firstWhere('id', $a['seccion'])['asistencia_tomada'];
+    $fila = fn (string $origen) => ['institucion_id' => demoId(), 'alumno_id' => $a['alumnos'][0]['id'], 'seccion_id' => $a['seccion'], 'fecha' => now()->toDateString(),
+        'estado' => 'P', 'hora_registro' => '07:40:00', 'origen' => $origen];
+    expect($tomada())->toBeFalse();
+    dueno()->table('asistencias')->insert($fila('qr'));
+    expect($tomada())->toBeFalse();
+    dueno()->table('asistencias')->where('alumno_id', $a['alumnos'][0]['id'])->where('fecha', now()->toDateString())->update(['origen' => 'movil']);
+    expect($tomada())->toBeTrue();
+});
+
+it('el inicio del docente dice si hoy hay clases: no el sábado, ni en un feriado, ni fuera del año escolar', function () {
+    $a = aulaApp();
+    $anio = dueno()->table('anios_escolares')->where('institucion_id', demoId())->orderByRaw("estado = 'abierto' desc")->orderByDesc('anio')->first(['id', 'fecha_inicio', 'fecha_fin']);
+    // Un lunes dentro del año escolar.
+    $lunes = Carbon::parse($anio->fecha_inicio)->addWeek()->startOfWeek()->setTime(10, 0);
+    try {
+        Carbon::setTestNow($lunes);
+        expect(enDemo($a['docente'], 'GET', '/app/docente')->json('dia_de_clases'))->toBeTrue();
+        Carbon::setTestNow($lunes->copy()->addDays(5));
+        expect(enDemo($a['docente'], 'GET', '/app/docente')->json('dia_de_clases'))->toBeFalse();
+        Carbon::setTestNow(Carbon::parse($anio->fecha_fin)->addMonth()->startOfWeek()->setTime(10, 0));
+        expect(enDemo($a['docente'], 'GET', '/app/docente')->json('dia_de_clases'))->toBeFalse();
+
+        $feriado = $lunes->copy()->addWeeks(2);
+        dueno()->table('feriados')->insertOrIgnore(['institucion_id' => demoId(), 'anio_escolar_id' => $anio->id, 'fecha' => $feriado->toDateString(), 'motivo' => 'Feriado de prueba']);
+        Carbon::setTestNow($feriado);
+        expect(enDemo($a['docente'], 'GET', '/app/docente')->json('dia_de_clases'))->toBeFalse();
+    } finally {
+        Carbon::setTestNow();
+    }
 });
 
 it('cada uno ve su propio horario: el docente sus clases en las secciones y el alumno el de su sección', function () {

@@ -206,7 +206,7 @@ class Comedor
             ->where(fn ($q) => $q->whereNull('i.hasta')->orWhere('i.hasta', '>=', $hoy))->first(['i.id', 'p.modalidad', 'p.concepto_cobro_id']);
         $dieta = in_array($alumnoId, $this->conRestriccion(), true);
         if (! $insc) {
-            return ['ok' => false, 'alumno' => $nombre, 'alerta' => 'No está inscrito en el comedor.', 'dieta_especial' => $dieta];
+            return ['ok' => false, 'alumno' => $nombre, 'alerta' => 'No tiene inscripción en el comedor.', 'dieta_especial' => $dieta];
         }
         if (DB::table('com_consumos')->where('alumno_id', $alumnoId)->where('fecha', $hoy)->exists()) {
             return ['ok' => false, 'alumno' => $nombre, 'alerta' => 'Ya comió hoy.', 'dieta_especial' => $dieta];

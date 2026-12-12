@@ -984,7 +984,7 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
       setState(
         () => _resultado = (
           ok: false,
-          texto: 'NO AUTORIZADO: el documento ${doc.trim()} no puede recoger a ${a['nombre']}. No lo dejes salir y avisa a la coordinación.',
+          texto: 'NO AUTORIZADO: el documento ${doc.trim()} no puede recoger a ${a['nombre']}. No permitas la salida y avisa a la coordinación.',
         ),
       );
       return;
@@ -1073,10 +1073,10 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
                 );
               },
             ),
-          Text('Pueden recogerlo (pide su documento):', style: tema.f(14, color: c.suave)),
+          Text('Quiénes pueden recoger (pide su documento):', style: tema.f(14, color: c.suave)),
           if (lista(alumno['pueden_recoger']).isEmpty)
             Text(
-              'Nadie registrado para recogerlo. No lo dejes salir sin autorización de la coordinación.',
+              'No hay nadie registrado para recoger. No permitas la salida sin autorización de la coordinación.',
               style: tema.f(15, color: colorTono(tema, Tono.mal)),
             ),
           for (final p in lista(alumno['pueden_recoger']))
@@ -1468,7 +1468,12 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
                 _alumno = a;
                 _mensaje = null;
               }),
-              child: Fila(children: [Text('${a['apellido_paterno']}, ${a['nombres']}', style: tema.f(16))]),
+              child: Fila(
+                children: [
+                  Text('${a['apellido_paterno']}, ${a['nombres']}', style: tema.f(16)),
+                  if (a['seccion'] != null) Text('${a['seccion']}', style: tema.f(14, color: tema.c.suave)),
+                ],
+              ),
             ),
         ] else ...[
           Text('${alumno['nombres']} ${alumno['apellido_paterno']}', style: tema.f(17, peso: FontWeight.w700)),
@@ -1478,7 +1483,7 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
             contentPadding: EdgeInsets.zero,
             activeThumbColor: c.acento,
             value: _derivado,
-            title: Text('Derivado (requiere que lo recojan)', style: tema.f(15)),
+            title: Text('Derivado: sale con un apoderado o autorizado', style: tema.f(15)),
             onChanged: (v) async {
               setState(() {
                 _derivado = v;
@@ -1495,7 +1500,7 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
           if (_derivado && _recogen != null) ...[
             Text('¿Quién lo retira ahora? Verifica su documento. Si lo recogen más tarde, registra la salida en portería.', style: tema.f(14, color: c.suave)),
             if (_recogen!.isEmpty)
-              Text('No tiene apoderados ni autorizados para recogerlo: comunícate con la familia.', style: tema.f(15, color: colorTono(tema, Tono.mal))),
+              Text('No hay apoderados ni autorizados para recoger: comunícate con la familia.', style: tema.f(15, color: colorTono(tema, Tono.mal))),
             Fichas(
               opciones: [for (final p in _recogen!) ('${p['numero_documento']}', '${p['nombres']} · ${p['parentesco']}')],
               valor: _retira,
