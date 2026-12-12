@@ -44,6 +44,7 @@ use App\Modulos\SEG\Http\Controllers\DispositivosController;
 use App\Modulos\SEG\Http\Controllers\DosPasosController;
 use App\Modulos\SEG\Http\Controllers\FamiliaController;
 use App\Modulos\SEG\Http\Controllers\InvitacionesController;
+use App\Modulos\SEG\Http\Controllers\PaseCmsController;
 use App\Modulos\SEG\Http\Controllers\SesionController;
 use App\Modulos\SEG\Http\Controllers\UsuariosController;
 use App\Modulos\SIA\Http\Controllers\SiagieController;
@@ -78,10 +79,13 @@ Route::prefix('auth')->group(function () {
     Route::post('/restablecer', [AccesoController::class, 'restablecer'])->middleware('throttle:10,1');
     Route::get('/demo', [AccesoController::class, 'opcionesDemo']);
     Route::post('/demo', [AccesoController::class, 'entrarDemo'])->middleware('throttle:20,1');
+    // Ingreso único al Panel CMS: el sitio canjea el pase que la consola pidió (un solo uso, 1 min).
+    Route::post('/pase-cms/canjear', [PaseCmsController::class, 'canjear'])->middleware('throttle:ingreso');
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/colegio', [SesionController::class, 'elegirColegio']);
         Route::get('/yo', [SesionController::class, 'yo']);
         Route::post('/salir', [SesionController::class, 'salir']);
+        Route::post('/pase-cms', [PaseCmsController::class, 'emitir'])->middleware('throttle:10,1');
         // EDUN-38 · Segundo factor (TOTP + códigos de respaldo).
         Route::middleware('throttle:30,1')->prefix('dos-pasos')->group(function () {
             Route::post('/iniciar', [DosPasosController::class, 'iniciar']);

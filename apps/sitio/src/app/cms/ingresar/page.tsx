@@ -4,8 +4,8 @@ import { FormularioIngreso } from './FormularioIngreso';
 
 export const metadata: Metadata = { title: cmsIngreso.titulo };
 
-export default async function IngresarCms({ searchParams }: { searchParams: Promise<{ volver?: string }> }) {
-  const { volver } = await searchParams;
+export default async function IngresarCms({ searchParams }: { searchParams: Promise<{ volver?: string; pase?: string }> }) {
+  const { volver, pase } = await searchParams;
   return (
     <main className="min-h-screen bg-surface-container-low flex items-center justify-center px-margin-mobile py-space-2xl">
       <div className="w-full max-w-md bg-surface-container-lowest rounded-xl shadow-sm p-space-xl flex flex-col gap-space-lg">
@@ -15,10 +15,13 @@ export default async function IngresarCms({ searchParams }: { searchParams: Prom
           </span>
           <span className="flex flex-col">
             <span className="font-title-lg text-title-lg text-primary">{sitio.marca}</span>
-            <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">{cmsIngreso.subtitulo}</span>
+            <span className="font-label-sm text-label-sm text-secondary">{cmsIngreso.subtitulo}</span>
           </span>
         </div>
         <h1 className="font-headline-md text-headline-md text-primary">{cmsIngreso.titulo}</h1>
+        {pase === 'vencido' && (
+          <p role="status" className="p-space-sm rounded-lg bg-surface-container font-body-sm text-body-sm text-on-surface">{cmsIngreso.paseVencido}</p>
+        )}
         <FormularioIngreso volver={volver ?? '/cms'} />
         <p className="font-body-sm text-body-sm text-on-surface-variant">
           {cmsIngreso.olvidaste}{' '}

@@ -11,6 +11,8 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 test.beforeEach(async ({ context, baseURL }) => conSesionCms(context, baseURL));
 
 test('las pantallas nuevas del panel cumplen WCAG 2.1 AA', async ({ page }) => {
+  // Recorre 9 pantallas con axe: con la suite completa en paralelo pasa de los 30 s por defecto.
+  test.setTimeout(90_000);
   for (const ruta of ['/cms', '/cms/sitio/estructura', '/cms/conversion/popup', '/cms/configuracion', '/cms/contenido/logos', '/cms/usuarios', '/cms/auditoria', '/cms/seo/paginas', '/cms/legal/politicas']) {
     await page.goto(ruta);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

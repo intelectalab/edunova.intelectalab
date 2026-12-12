@@ -231,6 +231,10 @@ createServer((req, res) => {
       }
       return json(res, 200, { token: u.token, usuario: { nombres: u.nombre }, colegios: [], roles_plataforma: u.roles_plataforma });
     }
+    if (req.method === 'POST' && req.url === '/api/v1/auth/pase-cms/canjear') {
+      const { pase } = JSON.parse(datos || '{}');
+      return pase === 'p'.repeat(48) ? json(res, 200, { token: 'tk-superadmin' }) : json(res, 422, { message: 'El enlace al Panel CMS venció.' });
+    }
     if (req.method === 'GET' && req.url === '/api/v1/sitio/landing') return json(res, 200, landing());
     const tipoPolitica = /^\/api\/v1\/sitio\/politicas\/(\w+)$/.exec(req.url)?.[1];
     if (req.method === 'GET' && tipoPolitica) return TITULOS[tipoPolitica] ? json(res, 200, politica(tipoPolitica)) : json(res, 404, { message: 'No encontramos lo que buscas.' });

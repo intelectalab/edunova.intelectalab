@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useSesion } from '../sesion/contexto';
 import { useRuta } from '../panel/ruta';
 import { Aviso, Campo, Titulo } from '../panel/ui';
-import { fecha, useAccion, useCarga } from '../panel/utilidades';
+import { fecha, mensajeError, useAccion, useCarga } from '../panel/utilidades';
 import '../panel/panel.css';
 import { CumplimientoSla, MesaAyuda } from './MesaAyuda';
 import { Exportaciones, ListaImplementacion, Suspension } from './OperacionColegio';
@@ -412,7 +412,9 @@ function Ficha({ id }: { id: number }) {
 const URL_CMS = import.meta.env.VITE_CMS_URL ?? (import.meta.env.DEV ? 'http://localhost:3000/cms' : '/cms');
 
 export function Consola() {
-  const { estado, salir } = useSesion();
+  const { estado, salir, pedir } = useSesion();
+  const [abriendoCms, setAbriendoCms] = useState(false);
+  const [errorCms, setErrorCms] = useState<string | null>(null);
   useRuta();
   const partes = window.location.hash.replace(/^#\/?/, '').split('/');
   const seccion = partes[0] || 'colegios';
@@ -423,56 +425,82 @@ export function Consola() {
     seccion === 'cobro' ? <CobroMensual /> :
     partes[1] === 'nuevo' ? <Alta /> : partes[1] && /^\d+$/.test(partes[1]) ? <Ficha id={Number(partes[1])} /> : <Lista />;
 
+  const superadmin = estado!.roles_plataforma.includes('superadmin');
+  type Item = { nombre: string; href?: string; actual?: boolean; cms?: boolean };
+  const grupos: { nombre: string; items: Item[] }[] = [
+    {
+      nombre: 'Plataforma',
+      items: [
+        { nombre: 'Colegios', href: '#/colegios', actual: seccion === 'colegios' && !partes[1] },
+        ...(superadmin
+          ? [
+              { nombre: 'Alta de colegio', href: '#/colegios/nuevo', actual: partes[1] === 'nuevo' },
+              { nombre: 'Cobro mensual', href: '#/cobro', actual: seccion === 'cobro' },
+            ]
+          : []),
+      ],
+    },
+    {
+      nombre: 'Soporte',
+      items: [
+        { nombre: 'Mesa de ayuda', href: '#/soporte', actual: seccion === 'soporte' },
+        { nombre: 'Cumplimiento SLA', href: '#/sla', actual: seccion === 'sla' },
+      ],
+    },
+    { nombre: 'Normativa', items: [{ nombre: 'Parámetros legales', href: '#/parametros', actual: seccion === 'parametros' }] },
+    ...(superadmin ? [{ nombre: 'Sitio web', items: [{ nombre: 'Panel CMS', cms: true }] }] : []),
+  ];
+
+  // Ingreso único al Panel CMS: un pase de un solo uso que el sitio canjea por su sesión.
+  async function abrirCms() {
+    setErrorCms(null);
+    setAbriendoCms(true);
+    try {
+      const { pase } = await pedir<{ pase: string }>('/auth/pase-cms', { metodo: 'POST' });
+      window.location.assign(`${URL_CMS}/entrar?pase=${encodeURIComponent(pase)}`);
+    } catch (x) {
+      setErrorCms(mensajeError(x));
+      setAbriendoCms(false);
+    }
+  }
+
   return (
     <div className="marco">
       <aside className="lateral">
         <div className="lateral-marca">
           <span className="lateral-logo"><img src={LOGO_EDUNOVA} alt="Logo de Edunova" /></span>
-          <div>
+          <div className="lateral-colegio">
             <strong>Edunova</strong>
-            <small>Plataforma</small>
+            <span>Consola de la plataforma</span>
           </div>
         </div>
-        <nav aria-label="Menú de plataforma">
-          <div className="lateral-grupo">Plataforma</div>
-          <a href="#/colegios" aria-current={seccion === 'colegios' && !partes[1] ? 'page' : undefined}>
-            Colegios
-          </a>
-          {estado!.roles_plataforma.includes('superadmin') && (
-            <a href="#/colegios/nuevo" aria-current={partes[1] === 'nuevo' ? 'page' : undefined}>
-              Alta de colegio
-            </a>
-          )}
-          {estado!.roles_plataforma.includes('superadmin') && (
-            <a href="#/cobro" aria-current={seccion === 'cobro' ? 'page' : undefined}>
-              Cobro mensual
-            </a>
-          )}
-          <div className="lateral-grupo">Soporte</div>
-          <a href="#/soporte" aria-current={seccion === 'soporte' ? 'page' : undefined}>
-            Mesa de ayuda
-          </a>
-          <a href="#/sla" aria-current={seccion === 'sla' ? 'page' : undefined}>
-            Cumplimiento SLA
-          </a>
-          <div className="lateral-grupo">Normativa</div>
-          <a href="#/parametros" aria-current={seccion === 'parametros' ? 'page' : undefined}>
-            Parámetros legales
-          </a>
-          {estado!.roles_plataforma.includes('superadmin') && (
-            <>
-              <div className="lateral-grupo">Sitio web</div>
-              <a href={URL_CMS}>Panel CMS</a>
-            </>
-          )}
-        </nav>
+        <div className="lateral-cuerpo">
+          <nav aria-label="Menú de plataforma">
+            {grupos.map((g) => (
+              <div key={g.nombre} className="lateral-grupo">
+                <p className="lateral-titulo">{g.nombre}</p>
+                <div className="lateral-items">
+                  {g.items.map((it) =>
+                    it.cms ? (
+                      <button key={it.nombre} type="button" className="lateral-enlace" onClick={() => void abrirCms()} disabled={abriendoCms}>
+                        {abriendoCms ? 'Abriendo…' : it.nombre}
+                      </button>
+                    ) : (
+                      <a key={it.nombre} href={it.href} aria-current={it.actual ? 'page' : undefined}>{it.nombre}</a>
+                    ),
+                  )}
+                </div>
+              </div>
+            ))}
+            {errorCms && <p role="alert" className="lateral-vacio">{errorCms}</p>}
+          </nav>
+        </div>
         <div className="lateral-pie">
-          <span>
-            {estado!.usuario.nombres} {estado!.usuario.apellidos}
+          <span className="lateral-usuario">
+            <strong>{estado!.usuario.nombres} {estado!.usuario.apellidos}</strong>
+            <small>{superadmin ? 'Superadministrador' : 'Equipo de Edunova'}</small>
           </span>
-          <button type="button" onClick={salir}>
-            Cerrar sesión
-          </button>
+          <button type="button" onClick={salir}>Cerrar sesión</button>
         </div>
       </aside>
       <main className="contenido">{pantalla}</main>
