@@ -243,6 +243,7 @@ class PanelRecorrido extends ConsumerWidget {
     final tema = ref.watch(temaProvider);
     final c = tema.c;
     final aviso = ref.watch(avisoUbicacionProvider);
+    final enLinea = ref.watch(colaProvider.select((r) => r.enLinea));
     final alumnos = lista(ruta?['alumnos']);
     final tipos = [for (final a in alumnos) marcas['${a['asignacion_id']}']];
     final listos = tipos.where((t) => t == 'subio' || t == 'bajo').length;
@@ -259,7 +260,7 @@ class PanelRecorrido extends ConsumerWidget {
       container: true,
       label:
           'Recorrido en curso: ${ruta?['nombre'] ?? 'tu ruta'}, ${vuelta ? 'vuelta' : 'ida'}. ${alumnos.isEmpty ? '' : '$cuenta. '}'
-          '${aviso ?? 'Las familias ven la movilidad.'}',
+          '${aviso ?? (enLinea ? 'Las familias ven la movilidad.' : '$textoSinSenal.')}',
       child: Material(
         color: c.acento,
         borderRadius: BorderRadius.circular(18),
@@ -315,9 +316,10 @@ class PanelRecorrido extends ConsumerWidget {
                     Row(
                       spacing: 8,
                       children: [
-                        _Pulso(color: sobre),
+                        // Sin señal las posiciones se guardan y salen después: decirlo, en vez de «las familias ven».
+                        enLinea ? _Pulso(color: sobre) : Icon(Icons.cloud_off_outlined, size: 18, color: sobre),
                         Expanded(
-                          child: Text('Las familias ven la movilidad', style: tema.f(15, color: sobre)),
+                          child: Text(enLinea ? 'Las familias ven la movilidad' : textoSinSenal, style: tema.f(15, color: sobre)),
                         ),
                       ],
                     )
@@ -363,6 +365,9 @@ class PanelRecorrido extends ConsumerWidget {
 }
 
 /// Un alumno de la ruta: lleno si subió (o bajó), tachado si no subió, vacío si falta marcarlo.
+/// Lo que dice el panel sin señal: la ubicación no llega a las familias hasta que vuelva la conexión.
+const textoSinSenal = 'Sin señal: la ubicación se envía al volver';
+
 /// Desde cuántos alumnos el panel deja los asientos y muestra la barra de avance.
 const maxAsientos = 20;
 
@@ -594,10 +599,12 @@ class FuncionOperacion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(temaProvider).c;
+    // Con el recorrido ya iniciado, el título dice lo que pasa y no la acción del menú.
+    final enCurso = clave == ClaveOperacion.recorrido && ref.watch(recorridoProvider) != null;
     return Scaffold(
       backgroundColor: c.fondo,
       body: Pantalla(
-        cabecera: Cabecera(titulo: clave.titulo, alVolver: () => Navigator.of(context).pop()),
+        cabecera: Cabecera(titulo: enCurso ? 'Recorrido en curso' : clave.titulo, alVolver: () => Navigator.of(context).pop()),
         children: [
           const BarraConexion(),
           switch (clave) {
@@ -1204,6 +1211,8 @@ class _RecorridoState extends ConsumerState<Recorrido> {
       setState(() => _error = 'Da permiso de ubicación (y enciende el GPS) para compartir el recorrido con las familias.');
       return;
     }
+    // Para que se vea el aviso «Recorrido en curso» mientras se comparte la ubicación (si lo niega, sigue igual).
+    await pedirPermisoNotificaciones();
     setState(() => _iniciando = true);
     try {
       final r = await ref.read(clienteProvider).pedirMapa('/movilidad/rutas/${ruta['id']}/recorridos', metodo: 'POST', cuerpo: {'sentido': sentido});

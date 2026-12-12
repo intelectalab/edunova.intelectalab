@@ -59,12 +59,22 @@ class AppPersonal
         if (DB::table('mov_recorridos')->where('mov_ruta_id', $rutaId)->where('fecha', $hoy)->where('estado', 'en_curso')->exists()) {
             throw ValidationException::withMessages(['ruta' => ['Ya hay un recorrido en curso en esta ruta.']]);
         }
-        DB::table('mov_recorridos')->upsert([[
+        // Hay un solo recorrido por ruta, día y sentido. Si ya existía (por ejemplo, se finalizó por error), se
+        // reanuda: vuelve a «en curso», se borra el fin y se conservan el inicio original y las marcas hechas.
+        $previo = DB::table('mov_recorridos')->where('mov_ruta_id', $rutaId)->where('fecha', $hoy)->where('sentido', $sentido)->first(['id', 'iniciado_at']);
+        if ($previo) {
+            DB::table('mov_recorridos')->where('id', $previo->id)->update([
+                'estado' => 'en_curso', 'finalizado_at' => null,
+                'iniciado_at' => $previo->iniciado_at ?? now(), 'iniciado_por' => $usuario->id,
+            ]);
+
+            return (int) $previo->id;
+        }
+
+        return (int) DB::table('mov_recorridos')->insertGetId([
             'institucion_id' => ContextoInstitucion::requerido(), 'mov_ruta_id' => $rutaId, 'fecha' => $hoy, 'sentido' => $sentido, 'estado' => 'en_curso',
             'iniciado_at' => now(), 'iniciado_por' => $usuario->id,
-        ]], ['mov_ruta_id', 'fecha', 'sentido'], ['estado', 'iniciado_at', 'iniciado_por']);
-
-        return (int) DB::table('mov_recorridos')->where('mov_ruta_id', $rutaId)->where('fecha', $hoy)->where('sentido', $sentido)->value('id');
+        ]);
     }
 
     /**

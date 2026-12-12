@@ -212,4 +212,12 @@ it('EDUN-163 · la hora en UTC del teléfono se guarda bien y «mis rutas» devu
     $fin = now()->subMinutes(5)->utc();
     enDemo($conductor, 'POST', "/movilidad/recorridos/$rec/fin", ['finalizado_at' => $fin->format('Y-m-d\TH:i:s.v\Z')])->assertOk();
     expect(abs($fin->diffInSeconds($db->table('mov_recorridos')->find($rec)->finalizado_at)))->toBeLessThan(2);
+
+    // Volver a iniciar la ida del mismo día la reanuda: el mismo recorrido, en curso, sin fin y con su inicio original.
+    $inicio = $db->table('mov_recorridos')->find($rec)->iniciado_at;
+    expect(enDemo($conductor, 'POST', "/movilidad/rutas/$ruta/recorridos", ['sentido' => 'ida'])->assertCreated()->json('recorrido_id'))->toBe($rec);
+    $reanudado = $db->table('mov_recorridos')->find($rec);
+    expect($reanudado->estado)->toBe('en_curso')
+        ->and($reanudado->finalizado_at)->toBeNull()
+        ->and($reanudado->iniciado_at)->toBe($inicio);
 });
