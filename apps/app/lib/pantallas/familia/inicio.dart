@@ -459,7 +459,6 @@ class _RatificacionState extends ConsumerState<Ratificacion> with Envio {
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: _acepta[id] ?? false,
-        activeThumbColor: tema.c.acento,
         title: Text('Acepto las condiciones económicas $anio', style: tema.f(15)),
         onChanged: (v) => setState(() => _acepta[id] = v),
       ),

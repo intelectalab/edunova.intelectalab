@@ -460,7 +460,6 @@ class _RecojoState extends ConsumerState<Recojo> with Envio {
         for (final x in autorizados)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeThumbColor: c.acento,
             value: x['activo'] == true,
             title: Text('${x['nombres']} (${x['parentesco']})', style: tema.f(15, color: x['vigente'] == true ? c.texto : c.suave)),
             subtitle: Text(

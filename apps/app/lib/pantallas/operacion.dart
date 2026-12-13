@@ -1529,7 +1529,6 @@ class _TopicoState extends ConsumerState<Topico> with Envio {
           Campo(etiqueta: 'Qué se hizo', valor: _accion, lineas: 2, alCambiar: (v) => setState(() => _accion = v)),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeThumbColor: c.acento,
             value: _derivado,
             title: Text('Derivado: sale con un apoderado o autorizado', style: tema.f(15)),
             onChanged: (v) async {
