@@ -971,6 +971,9 @@ class _BibliotecaState extends ConsumerState<Biblioteca> with Envio {
   static const _ruta = '/biblioteca/mia';
   var _buscar = '';
   var _libros = <Json>[];
+
+  /// Lo último que se buscó (para decir «no encontramos…» si no hubo resultados).
+  String? _buscado;
   String? _mensaje;
 
   @override
@@ -983,8 +986,13 @@ class _BibliotecaState extends ConsumerState<Biblioteca> with Envio {
       ref.invalidate(consultaProvider(_ruta));
     });
     Future<void> buscar() => ejecutar(() async {
-      final r = await api.pedirMapa('/biblioteca/catalogo?buscar=${Uri.encodeQueryComponent(_buscar.trim())}');
-      setState(() => _libros = lista(r['data']).take(8).toList());
+      FocusScope.of(context).unfocus();
+      final texto = _buscar.trim();
+      final r = await api.pedirMapa('/biblioteca/catalogo?buscar=${Uri.encodeQueryComponent(texto)}');
+      setState(() {
+        _libros = lista(r['data']).take(8).toList();
+        _buscado = texto;
+      });
     });
     return Consulta(
       _ruta,
@@ -1017,6 +1025,7 @@ class _BibliotecaState extends ConsumerState<Biblioteca> with Envio {
                 ),
               ],
             ),
+            if (_buscado != null && _libros.isEmpty && !enviando) Vacio('No encontramos libros con «$_buscado».'),
             for (final l in _libros)
               Fila(
                 children: [
