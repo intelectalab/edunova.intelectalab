@@ -271,6 +271,14 @@ void main() {
       expect(buscarEnLista(alumnos, 'an'), isEmpty);
     });
 
+    test('avisa si la lista del turno es de otro día o de hace más de 3 horas', () {
+      final ahora = DateTime(2026, 12, 12, 15, 0);
+      expect(avisoListaVieja(DateTime(2026, 12, 12, 13, 30).toIso8601String(), ahora), isNull);
+      expect(avisoListaVieja(DateTime(2026, 12, 12, 11, 0).toIso8601String(), ahora), contains('más de 3 horas'));
+      expect(avisoListaVieja(DateTime(2026, 12, 11, 14, 0).toIso8601String(), ahora), contains('del 11/12'));
+      expect(avisoListaVieja('no es una fecha', ahora), isNull);
+    });
+
     test('solo deja salir con un documento autorizado', () {
       expect(verificar(alumnos[0], ' 40111222 ')?['parentesco'], 'Madre');
       expect(verificar(alumnos[0], 'ce1234567')?['nombres'], 'Luis Quispe');

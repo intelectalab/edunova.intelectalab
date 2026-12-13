@@ -345,6 +345,21 @@ List<Json> buscarEnLista(List<Json> alumnos, String texto) {
   return alumnos.where((a) => partes.every((p) => _normal('${a['nombre']}').contains(p))).take(15).toList();
 }
 
+/// Aviso si la lista del turno quedó vieja (de otro día o de hace más de 3 horas): sin las salidas
+/// autorizadas después. Null si está al día o si no se puede leer su hora.
+String? avisoListaVieja(String generadoAt, DateTime ahora) {
+  final d = DateTime.tryParse(generadoAt)?.toLocal();
+  if (d == null) return null;
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  if (DateTime(d.year, d.month, d.day) != hoy) {
+    return 'Esta lista es del ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}: actualízala para ver las salidas autorizadas de hoy.';
+  }
+  if (ahora.difference(d) > const Duration(hours: 3)) {
+    return 'Esta lista tiene más de 3 horas: actualízala para ver las salidas autorizadas después.';
+  }
+  return null;
+}
+
 /// Quién recoge, por su documento (null si no está autorizado).
 Json? verificar(Json alumno, String documento) {
   final d = documento.trim().toUpperCase();
