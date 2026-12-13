@@ -5,6 +5,7 @@ namespace App\Modulos\CAL\Services;
 use App\Models\User;
 use App\Modulos\ADM\Services\Carnes;
 use App\Modulos\Compartido\ContextoInstitucion;
+use App\Modulos\MOB\Services\DiaDeClases;
 use App\Modulos\SEG\Services\Autorizacion;
 use App\Modulos\SEG\Services\NotificacionesPush;
 use Illuminate\Support\Carbon;
@@ -48,6 +49,8 @@ class Asistencia
 
         return [
             'fecha' => $fecha, 'tomada' => $hechos->isNotEmpty(),
+            // Solo informa: en un sábado o feriado se puede registrar igual (clases de recuperación).
+            'dia_de_clases' => app(DiaDeClases::class)->deSeccion($fecha, $seccionId),
             'alumnos' => $alumnos->map(fn ($a) => ['id' => $a->id, 'nombre' => $a->nombre, 'estado' => $hechos[$a->id]->estado ?? 'P',
                 'hora' => $hechos[$a->id]->hora_registro ?? null, 'origen' => $hechos[$a->id]->origen ?? null])->all(),
         ];
@@ -149,10 +152,11 @@ class Asistencia
         if (! $seccion) {
             throw ValidationException::withMessages(['codigo' => ['El alumno no tiene matrícula vigente.']]);
         }
+        $dia = ['dia_de_clases' => app(DiaDeClases::class)->deSeccion($hoy, (int) $seccion)];
         $previa = DB::table('asistencias')->where('alumno_id', $alumno['id'])->where('fecha', $hoy)->whereNull('horario_sesion_id')->first();
         $nombre = trim("{$alumno['nombres']} {$alumno['apellido_paterno']}");
         if ($previa && in_array($previa->estado, ['P', 'T'], true) && $previa->hora_registro) {
-            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $previa->estado, 'hora' => substr((string) $previa->hora_registro, 0, 5), 'repetido' => true];
+            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $previa->estado, 'hora' => substr((string) $previa->hora_registro, 0, 5), 'repetido' => true] + $dia;
         }
         $config = json_decode(DB::table('instituciones')->where('id', ContextoInstitucion::requerido())->value('configuracion') ?? '{}', true)['asistencia'] ?? [];
         $limite = Carbon::parse($hoy.' '.($config['hora_entrada'] ?? '08:00'), config('app.timezone'))->addMinutes((int) ($config['tolerancia_min'] ?? 0));
@@ -165,13 +169,13 @@ class Asistencia
                 $this->avisarCorreccion((int) $alumno['id'], $estado, $ahora->format('H:i'));
             }
 
-            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $estado, 'hora' => $ahora->format('H:i'), 'repetido' => false, 'corrigio_falta' => true];
+            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $estado, 'hora' => $ahora->format('H:i'), 'repetido' => false, 'corrigio_falta' => true] + $dia;
         }
         if (! $this->registrar((int) $alumno['id'], (int) $seccion, $hoy, $estado, $ahora, $ahora->format('H:i:s'), $cuando ? 'offline' : 'qr', $usuarioId)) {
-            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $previa->estado, 'hora' => $ahora->format('H:i'), 'repetido' => true, 'conflicto' => true];
+            return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $previa->estado, 'hora' => $ahora->format('H:i'), 'repetido' => true, 'conflicto' => true] + $dia;
         }
 
-        return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $estado, 'hora' => $ahora->format('H:i'), 'repetido' => false];
+        return ['alumno' => $nombre, 'seccion' => $alumno['seccion'], 'estado' => $estado, 'hora' => $ahora->format('H:i'), 'repetido' => false] + $dia;
     }
 
     /**
