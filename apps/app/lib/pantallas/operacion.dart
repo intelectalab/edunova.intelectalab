@@ -1603,14 +1603,15 @@ class _PaseComedorState extends ConsumerState<PaseComedor> {
   Json? _resultado;
   String? _error;
 
-  Future<void> _leer(String codigo) async {
+  /// [origen]: 'qr' al leer el carné, 'manual' al escribir el DNI (así queda en el registro del comedor).
+  Future<void> _leer(String codigo, {String origen = 'qr'}) async {
     // Se borra el resultado anterior: si esta lectura falla, no debe quedar a la vista el de otro alumno.
     setState(() {
       _error = null;
       _resultado = null;
     });
     try {
-      final r = await ref.read(clienteProvider).pedirMapa('/comedor/servidos', metodo: 'POST', cuerpo: {'codigo': codigo, 'origen': 'qr'});
+      final r = await ref.read(clienteProvider).pedirMapa('/comedor/servidos', metodo: 'POST', cuerpo: {'codigo': codigo, 'origen': origen});
       setState(() => _resultado = r);
     } on ErrorApi catch (e) {
       setState(() => _error = e.estado == 0 ? 'No se registró: el pase de comedor necesita señal. Anótalo y regístralo al volver la conexión.' : e.mensaje);
@@ -1643,7 +1644,7 @@ class _PaseComedorState extends ConsumerState<PaseComedor> {
           titulo: 'Registrar con DNI',
           alPulsar: _documento(_dni)
               ? () async {
-                  await _leer(_dni);
+                  await _leer(_dni, origen: 'manual');
                   setState(() {
                     _dni = '';
                     _campo++;

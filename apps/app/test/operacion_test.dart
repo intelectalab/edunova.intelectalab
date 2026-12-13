@@ -102,6 +102,27 @@ void main() {
     expect(((lotes.single! as Map)['lecturas'] as List).single, containsPair('codigo', '71234567'));
   });
 
+  testWidgets('el comedor registra con el DNI (origen manual) y avisa si ya comió', (t) async {
+    final pedidos = <Map<Object?, Object?>>[];
+    final srv = servidor(['comedor'], ['COD'], {
+      'POST /comedor/servidos': (o) {
+        pedidos.add(o.data as Map);
+        return (200, pedidos.length == 1 ? {'ok': true, 'alumno': 'Quispe, Mateo'} : {'ok': false, 'alumno': 'Quispe, Mateo', 'alerta': 'Ya comió hoy.'});
+      },
+    });
+    await abrir(t, srv);
+    await t.tap(find.text('Pase de comedor'));
+    await esperar(t);
+    for (var i = 0; i < 2; i++) {
+      await t.enterText(find.byType(TextFormField), '71234567');
+      await t.pump();
+      await t.tap(find.text('Registrar con DNI'));
+      await esperar(t);
+    }
+    expect(pedidos.map((p) => p['origen']), ['manual', 'manual']);
+    expect(find.textContaining('Ya comió hoy.'), findsOneWidget);
+  });
+
   testWidgets('portería verifica el documento con la lista del turno y registra la salida', (t) async {
     final salidas = <Object?>[];
     final srv = servidor(['porteria'], ['CAL', 'POR'], {
