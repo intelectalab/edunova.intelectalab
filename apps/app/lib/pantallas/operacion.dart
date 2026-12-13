@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../logica/cifrado.dart' show sha256Hex;
-import '../logica/cola.dart' show Tipo, buscarEnLista, buscarEnRuta, describir, verificar;
+import '../logica/cola.dart' show Tipo, avisoListaVieja, buscarEnLista, buscarEnRuta, describir, verificar;
 import '../logica/familia.dart' show entero, fechaDeHoy, hoyIso, horaDe;
 import '../logica/json.dart';
 import '../logica/navegacion.dart';
@@ -1009,6 +1009,8 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
     super.initState();
     ref.read(colaProvider.notifier).leerCifrado(claveListaPorteria).then((l) {
       if (mounted && l is Map) setState(() => _lista = mapa(l));
+      // Con señal se baja la lista al entrar: así trae las salidas autorizadas después de la última descarga.
+      if (mounted && ref.read(colaProvider).enLinea) _descargar();
     });
   }
 
@@ -1066,6 +1068,12 @@ class _PorteriaState extends ConsumerState<Porteria> with Envio {
               : 'Descarga la lista al inicio del turno para verificar sin señal.',
           style: tema.f(14, color: c.suave),
         ),
+        if (lista_ != null)
+          if (avisoListaVieja('${lista_['generado_at']}', DateTime.now()) case final aviso?)
+            Text(
+              aviso,
+              style: tema.f(15, peso: FontWeight.w600, color: colorTono(tema, Tono.atencion)),
+            ),
         if (lista_ == null)
           BotonGrande(titulo: 'Descargar lista del turno', icono: Icons.download, cargando: enviando, alPulsar: enLinea ? _descargar : null)
         else

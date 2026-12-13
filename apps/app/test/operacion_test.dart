@@ -139,9 +139,10 @@ void main() {
     final (tel, _) = await abrir(t, srv);
     await t.tap(find.text('Recojo y salidas'));
     await esperar(t);
-    await t.tap(find.text('Descargar lista del turno'));
-    await esperar(t);
+    // Con señal la lista se baja sola al entrar. Esta es de otro día: avisa que hay que actualizarla.
+    expect(find.text('Descargar lista del turno'), findsNothing);
     expect(find.textContaining('1 alumnos'), findsOneWidget);
+    expect(find.textContaining('actualízala'), findsOneWidget);
     // La lista del turno queda cifrada en el teléfono.
     expect(tel.preferencias[claveListaPorteria], startsWith('x1:'));
 
