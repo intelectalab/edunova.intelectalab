@@ -412,8 +412,9 @@ class Horario {
 
 typedef Clase = ({String inicio, String fin, String? area, String? docente, String? ambiente, bool recreo});
 
-/// Clases de un día (1 = lunes) en orden, con los recreos.
+/// Clases de un día (1 = lunes) en orden, con los recreos. Un día sin clases queda vacío (sin recreos sueltos).
 List<Clase> clasesDelDia(Horario h, int dia) {
+  if (!h.celdas.any((x) => x.dia == dia)) return const [];
   final bloques = [...h.bloques]..sort((a, b) => a.orden.compareTo(b.orden));
   return [
     for (final b in bloques)
@@ -422,10 +423,13 @@ List<Clase> clasesDelDia(Horario h, int dia) {
   ];
 }
 
-/// Día del horario que se muestra primero: hoy (lunes a sábado) o el lunes si es domingo.
-int diaInicialHorario([DateTime? ahora]) {
+/// Día del horario que se muestra primero: hoy si el horario lo tiene; si no (fin de semana), el siguiente día
+/// del horario (el sábado y el domingo, el lunes).
+int diaInicialHorario(Iterable<int> dias, [DateTime? ahora]) {
   final d = (ahora ?? DateTime.now()).weekday;
-  return d == DateTime.sunday ? 1 : d;
+  final orden = dias.toList()..sort();
+  if (orden.isEmpty) return d;
+  return orden.contains(d) ? d : orden.firstWhere((x) => x > d, orElse: () => orden.first);
 }
 
 /// Fecha válida AAAA-MM-DD (lo que acepta la API).

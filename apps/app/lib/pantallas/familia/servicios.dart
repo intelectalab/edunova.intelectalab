@@ -444,7 +444,13 @@ class _RecojoState extends ConsumerState<Recojo> with Envio {
       children: [
         const TituloHoja(icono: Icons.directions_walk, titulo: 'Recojo y salidas'),
         if (hijos.length > 1) Fichas(opciones: hijos, valor: hijo, alElegir: (v) => setState(() => _hijo = v)),
-        if (autorizados.isNotEmpty) Text('Quiénes pueden recoger', style: tema.f(15, peso: FontWeight.w700)),
+        if (autorizados.isNotEmpty)
+          Text('Quiénes pueden recoger', style: tema.f(15, peso: FontWeight.w700))
+        else
+          Text(
+            'Solo los apoderados pueden recoger a ${hijos.where((h) => h.$1 == hijo).firstOrNull?.$2 ?? 'tu hijo'}. Para que otra persona pueda hacerlo, autorízala aquí.',
+            style: tema.f(14, color: c.suave),
+          ),
         for (final x in autorizados)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

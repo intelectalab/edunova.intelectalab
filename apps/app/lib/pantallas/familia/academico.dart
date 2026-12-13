@@ -568,7 +568,7 @@ class HorarioDia extends ConsumerStatefulWidget {
 }
 
 class _HorarioDiaState extends ConsumerState<HorarioDia> {
-  var _dia = diaInicialHorario();
+  late var _dia = diaInicialHorario(widget.horario.dias.keys);
 
   @override
   Widget build(BuildContext context) {
