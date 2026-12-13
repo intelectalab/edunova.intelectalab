@@ -294,6 +294,8 @@ void main() {
     await t.pump();
     expect(find.text('Elige la nota.'), findsOneWidget);
     await t.tap(find.text('AD'));
+    await t.pump();
+    expect(find.text('Elige la nota.'), findsNothing);
     await t.enterText(find.byType(TextFormField), '¡Muy bien!');
     await t.tap(find.text('Guardar revisión'));
     await esperar(t);

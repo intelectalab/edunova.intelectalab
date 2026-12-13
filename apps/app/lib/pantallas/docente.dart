@@ -279,9 +279,24 @@ class _RevisarEntregaState extends ConsumerState<RevisarEntrega> with Envio {
             children: [
               const TituloHoja(icono: Icons.workspace_premium_outlined, titulo: 'Nota'),
               if (opciones != null)
-                Segmentos(opciones: [for (final o in opciones) (o, o)], valor: _nota, alCambiar: (v) => setState(() => _nota = v))
+                Segmentos(
+                  opciones: [for (final o in opciones) (o, o)],
+                  valor: _nota,
+                  alCambiar: (v) => setState(() {
+                    _nota = v;
+                    error = null;
+                  }),
+                )
               else
-                Campo(etiqueta: 'Nota de 0 a 20', valor: _nota, teclado: TextInputType.number, alCambiar: (v) => _nota = v.replaceAll(RegExp(r'\D'), '')),
+                Campo(
+                  etiqueta: 'Nota de 0 a 20',
+                  valor: _nota,
+                  teclado: TextInputType.number,
+                  alCambiar: (v) => setState(() {
+                    _nota = v.replaceAll(RegExp(r'\D'), '');
+                    error = null;
+                  }),
+                ),
               Campo(etiqueta: 'Comentario para el alumno (opcional)', valor: _comentario, lineas: 3, alCambiar: (v) => _comentario = v),
               if (error != null) MensajeError(error),
               BotonGrande(
