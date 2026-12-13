@@ -720,6 +720,7 @@ class _TomarAsistenciaState extends ConsumerState<TomarAsistencia> with Envio {
   int? _seccion;
   List<({int id, String nombre, String estado})>? _alumnos;
   String? _mensaje;
+  var _diaDeClases = true;
 
   @override
   void initState() {
@@ -747,6 +748,7 @@ class _TomarAsistenciaState extends ConsumerState<TomarAsistencia> with Envio {
       _seccion = seccion;
       _alumnos = null;
       _mensaje = null;
+      _diaDeClases = true;
       error = null;
     });
     final cola = ref.read(colaProvider.notifier);
@@ -754,7 +756,9 @@ class _TomarAsistenciaState extends ConsumerState<TomarAsistencia> with Envio {
     List<Json> alumnos;
     var guardada = false;
     try {
-      alumnos = lista((await ref.read(clienteProvider).pedirMapa('/asistencia/secciones/$seccion?fecha=$hoy'))['alumnos']);
+      final r = await ref.read(clienteProvider).pedirMapa('/asistencia/secciones/$seccion?fecha=$hoy');
+      alumnos = lista(r['alumnos']);
+      if (mounted) setState(() => _diaDeClases = r['dia_de_clases'] != false);
       final todas = mapa(await cola.leerCifrado(claveAlumnosSeccion));
       await cola.guardarCifrado(claveAlumnosSeccion, {
         ...todas,
@@ -830,6 +834,7 @@ class _TomarAsistenciaState extends ConsumerState<TomarAsistencia> with Envio {
           children: [
             const TituloHoja(icono: Icons.check_box_outlined, titulo: 'Asistencia de hoy'),
             Fichas(opciones: [for (final s in secciones) (entero(s['id'])!, '${s['nombre']}')], valor: _seccion, alElegir: _cargar),
+            if (!_diaDeClases) const AvisoSinClases('Hoy no es día de clases. Si hay clase de recuperación, puedes registrarla igual.'),
             Text('Toca a un alumno para cambiar: P → T → F.', style: tema.f(14, color: c.suave)),
             if (alumnos == null && error == null) const Vacio('Cargando…'),
             for (final (i, a) in (alumnos ?? const <({int id, String nombre, String estado})>[]).indexed)
@@ -868,6 +873,37 @@ class _TomarAsistenciaState extends ConsumerState<TomarAsistencia> with Envio {
   }
 }
 
+/// Aviso de un día sin clases (sábado, domingo, feriado o fuera del año escolar): informa y no bloquea.
+class AvisoSinClases extends ConsumerWidget {
+  const AvisoSinClases(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = ref.watch(temaProvider);
+    final color = colorTono(tema, Tono.atencion);
+    return Semantics(
+      container: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2, right: 8),
+            child: Icon(Icons.event_busy_outlined, size: 20, color: color),
+          ),
+          Expanded(
+            child: Text(
+              texto,
+              style: tema.f(15, peso: FontWeight.w600, color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Puerta (EDUN-95 / 186): llegada con el QR del carné o el DNI; sin señal se guarda la lectura con su hora.
 
 class Puerta extends ConsumerStatefulWidget {
@@ -896,10 +932,14 @@ class _PuertaState extends ConsumerState<Puerta> {
       if (!ref.read(colaProvider).enLinea) return aCola();
       final r = await ref.read(clienteProvider).pedirMapa('/asistencia/qr', metodo: 'POST', cuerpo: {'codigo': codigo});
       final tarde = r['estado'] == 'T';
+      // En un día sin clases se registra igual, pero no se califica de puntual o tardanza.
+      final sinClases = r['dia_de_clases'] == false;
       setState(
         () => _resultado = (
-          texto: '${tarde ? 'Tardanza' : 'Puntual'}: ${r['alumno']} · ${r['seccion'] ?? ''} · ${r['hora']}${r['repetido'] == true ? ' (ya registrado)' : ''}',
-          tono: tarde ? Tono.atencion : Tono.bien,
+          texto:
+              '${sinClases ? 'Registrado' : (tarde ? 'Tardanza' : 'Puntual')}: ${r['alumno']} · ${r['seccion'] ?? ''} · ${r['hora']}'
+              '${r['repetido'] == true ? ' (ya registrado)' : ''}${sinClases ? '. Hoy no es día de clases.' : ''}',
+          tono: sinClases ? Tono.neutro : (tarde ? Tono.atencion : Tono.bien),
         ),
       );
     } on ErrorApi catch (e) {
@@ -1265,7 +1305,7 @@ class _RecorridoState extends ConsumerState<Recorrido> {
     final enLinea = ref.watch(colaProvider.select((r) => r.enLinea));
     final rutas = _rutas;
     if (rutas == null) return const Vacio('Cargando…');
-    if (rutas.isEmpty) return const Hoja(children: [Vacio('No tienes rutas de movilidad asignadas.')]);
+    if (rutas.isEmpty) return const Hoja(children: [Vacio('No tienes rutas de movilidad asignadas. Pide a la oficina que te asigne una.')]);
     final ruta = activo == null ? null : rutas.where((r) => r['id'] == activo.ruta).firstOrNull;
     return Hoja(
       children: [

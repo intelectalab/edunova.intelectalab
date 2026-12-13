@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 
@@ -220,4 +221,24 @@ it('EDUN-163 · la hora en UTC del teléfono se guarda bien y «mis rutas» devu
     expect($reanudado->estado)->toBe('en_curso')
         ->and($reanudado->finalizado_at)->toBeNull()
         ->and($reanudado->iniciado_at)->toBe($inicio);
+});
+
+it('en un día sin clases la asistencia se registra igual y la respuesta lo avisa (lista de la sección y puerta)', function () {
+    $a = alumnoFase4();
+    $auxiliar = personaDemo('auxiliar');
+    $anio = dueno()->table('anios_escolares')->where('id', $a['anio'])->first(['fecha_inicio', 'fecha_fin']);
+    $lunes = Carbon::parse($anio->fecha_inicio)->addWeek()->startOfWeek()->setTime(7, 30);
+    $sabado = $lunes->copy()->addDays(5);
+    try {
+        Carbon::setTestNow($lunes);
+        expect(enDemo($auxiliar, 'GET', "/asistencia/secciones/{$a['seccion']}?fecha={$lunes->toDateString()}")->assertOk()->json('dia_de_clases'))->toBeTrue();
+        expect(enDemo($auxiliar, 'GET', "/asistencia/secciones/{$a['seccion']}?fecha={$sabado->toDateString()}")->assertOk()->json('dia_de_clases'))->toBeFalse();
+
+        Carbon::setTestNow($sabado);
+        $r = enDemo($auxiliar, 'POST', '/asistencia/qr', ['codigo' => $a['dni_alumno']])->assertOk();
+        expect($r->json('dia_de_clases'))->toBeFalse()
+            ->and(dueno()->table('asistencias')->where('alumno_id', $a['alumno'])->where('fecha', $sabado->toDateString())->exists())->toBeTrue();
+    } finally {
+        Carbon::setTestNow();
+    }
 });
