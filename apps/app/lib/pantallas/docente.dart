@@ -140,7 +140,11 @@ class _InicioDocenteState extends ConsumerState<InicioDocente> {
                         )
                       : Enlace('Tomar asistencia', alPulsar: () => _tomarAsistencia(ref, k.seccionId)),
                 ),
-              Enlace(_verHorario ? 'Ocultar mi horario' : 'Ver mi horario de la semana', alPulsar: () => setState(() => _verHorario = !_verHorario)),
+              Enlace(
+                _verHorario ? 'Ocultar mi horario' : 'Ver mi horario de la semana',
+                icono: _verHorario ? Icons.expand_less : Icons.expand_more,
+                alPulsar: () => setState(() => _verHorario = !_verHorario),
+              ),
             ],
           ),
           if (_verHorario) const HorarioDe(ruta: '/mi/horario', vacio: 'Aún no tienes horario publicado.'),

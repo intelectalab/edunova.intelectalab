@@ -533,10 +533,13 @@ Color colorTono(TemaApp tema, Tono t) => tema.acc.contraste ? tema.c.texto : ton
 
 /// Enlace con flecha al pie de una hoja («Ver todas las notas»).
 class Enlace extends ConsumerWidget {
-  const Enlace(this.texto, {super.key, required this.alPulsar});
+  const Enlace(this.texto, {super.key, required this.alPulsar, this.icono = Icons.arrow_forward});
 
   final String texto;
   final VoidCallback alPulsar;
+
+  /// Flecha a la derecha si abre otra pantalla; para mostrar u ocultar algo aquí mismo, un chevrón.
+  final IconData icono;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -555,7 +558,7 @@ class Enlace extends ConsumerWidget {
                   style: tema.f(15, peso: FontWeight.w600, color: tema.c.acento),
                 ),
               ),
-              Icon(Icons.arrow_forward, size: 18, color: tema.c.acento),
+              Icon(icono, size: 18, color: tema.c.acento),
             ],
           ),
         ),
