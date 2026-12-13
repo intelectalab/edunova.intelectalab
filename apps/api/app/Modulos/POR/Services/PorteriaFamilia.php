@@ -122,6 +122,9 @@ class PorteriaFamilia
         if ($s->estado !== 'solicitada') {
             throw ValidationException::withMessages(['estado' => ['Esa salida ya fue resuelta.']]);
         }
+        if ((string) $s->fecha < now()->toDateString()) {
+            throw ValidationException::withMessages(['estado' => ['Esa salida era para un día que ya pasó.']]);
+        }
         if (! $autorizar && trim((string) $respuesta) === '') {
             throw ValidationException::withMessages(['respuesta' => ['Explica a la familia por qué no se autoriza.']]);
         }
@@ -138,7 +141,7 @@ class PorteriaFamilia
     {
         $s = DB::table('por_salidas')->where('id', $id)->first();
         abort_if(! $s || ($hijos !== null && ! in_array((int) $s->alumno_id, $hijos, true)), 404);
-        if (! in_array($s->estado, ['solicitada', 'autorizada'], true)) {
+        if (! in_array($s->estado, ['solicitada', 'autorizada'], true) || (string) $s->fecha < now()->toDateString()) {
             throw ValidationException::withMessages(['estado' => ['Esa salida ya no se puede anular.']]);
         }
         DB::table('por_salidas')->where('id', $id)->update(['estado' => 'anulada']);
@@ -153,6 +156,8 @@ class PorteriaFamilia
         return $this->consulta()->whereIn('s.origen', ['app', 'secretaria'])
             ->when($hijos !== null, fn ($q) => $q->whereIn('s.alumno_id', $hijos ?: [0]))
             ->when($estado, fn ($q, $e) => $q->where('s.estado', $e), fn ($q) => $q->where('s.fecha', '>=', now()->subDays(7)->toDateString()))
+            // Una pedida para un día que ya pasó ya no espera respuesta: sale de «por autorizar».
+            ->when($estado === 'solicitada', fn ($q) => $q->where('s.fecha', '>=', now()->toDateString()))
             ->orderByRaw("s.estado = 'solicitada' desc")->orderBy('s.fecha')->orderBy('s.hora')->limit(200)->get()->map(fn ($s) => (array) $s)->all();
     }
 
@@ -197,7 +202,9 @@ class PorteriaFamilia
             ->leftJoin('apoderados as ap', 'ap.id', '=', 's.apoderado_id')
             ->leftJoin('matriculas as m', fn ($j) => $j->on('m.alumno_id', '=', 's.alumno_id')->where('m.estado', '=', 'matriculado'))
             ->leftJoin('secciones as se', 'se.id', '=', 'm.seccion_id')->leftJoin('grados as g', 'g.id', '=', 'se.grado_id')
-            ->select(['s.id', 's.alumno_id', 's.fecha', 's.hora', 's.motivo', 's.origen', 's.estado', 's.respuesta', 's.salio_at', 's.recogido_por',
+            ->select(['s.id', 's.alumno_id', 's.fecha', 's.hora', 's.motivo', 's.origen', 's.respuesta', 's.salio_at', 's.recogido_por',
+                // Pedida y nunca respondida, y el día ya pasó: «vencida» (no se autoriza ni se anula).
+                DB::raw("case when s.estado = 'solicitada' and s.fecha < '".now()->toDateString()."' then 'vencida' else s.estado end as estado"),
                 DB::raw("a.apellido_paterno || ', ' || a.nombres as alumno"), DB::raw("g.nombre || ' ' || se.nombre as seccion"),
                 DB::raw("coalesce(p.nombres || ' (' || p.parentesco || ')', ap.nombres || ' ' || ap.apellidos || ' (apoderado)', 'Apoderado') as recoge")]);
     }

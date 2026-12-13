@@ -399,7 +399,7 @@ class _FichaSaludState extends ConsumerState<FichaSalud> with Envio {
 
 // ── Recojo y salidas (EDUN-187, EDUN-189).
 
-const _estadoSalida = {'solicitada': 'Por confirmar', 'autorizada': 'Autorizada', 'salio': 'Salió', 'rechazada': 'No autorizada', 'anulada': 'Anulada'};
+const _estadoSalida = {'solicitada': 'Por confirmar', 'autorizada': 'Autorizada', 'salio': 'Salió', 'rechazada': 'No autorizada', 'anulada': 'Anulada', 'vencida': 'Vencida'};
 
 class Recojo extends ConsumerStatefulWidget {
   const Recojo({super.key});

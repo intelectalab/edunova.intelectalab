@@ -3,7 +3,7 @@ import { puede, useSesion } from '../sesion/contexto';
 import { Aviso, Campo, Titulo } from '../panel/ui';
 import { fecha, fechaHora, useAccion, useCarga } from '../panel/utilidades';
 
-type Anticipada = { id: number; alumno_id: number; alumno: string; seccion: string | null; fecha: string; hora: string; motivo: string; origen: string; estado: 'solicitada' | 'autorizada' | 'salio' | 'rechazada' | 'anulada'; respuesta: string | null; recoge: string; salio_at: string | null };
+type Anticipada = { id: number; alumno_id: number; alumno: string; seccion: string | null; fecha: string; hora: string; motivo: string; origen: string; estado: 'solicitada' | 'autorizada' | 'salio' | 'rechazada' | 'anulada' | 'vencida'; respuesta: string | null; recoge: string; salio_at: string | null };
 type Visita = { id: number; nombres: string; numero_documento: string; visita_a: string; motivo: string | null; ingreso_at: string; salida_at: string | null; registrado_por: string };
 type Autorizado = { id: number; alumno_id: number; alumno: string; nombres: string; numero_documento: string; parentesco: string; vigente_hasta: string | null; activo: boolean; vigente: boolean };
 
@@ -13,6 +13,7 @@ const ESTADO: Record<Anticipada['estado'], { texto: string; clase: string }> = {
   salio: { texto: 'Salió', clase: 'insignia-ok' },
   rechazada: { texto: 'No autorizada', clase: 'insignia-rojo' },
   anulada: { texto: 'Anulada', clase: 'insignia-gris' },
+  vencida: { texto: 'Vencida', clase: 'insignia-gris' },
 };
 const hoy = () => new Date().toLocaleDateString('sv-SE');
 

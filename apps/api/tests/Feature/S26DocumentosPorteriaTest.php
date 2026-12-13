@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modulos\SEG\Services\AlmacenArchivos;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -164,4 +165,22 @@ it('EDUN-190 · la portería registra visitas con ingreso y salida; el documento
     $hoy = collect(enDemo(personaDemo('director'), 'GET', '/porteria/visitas')->assertOk()->json('data'))->firstWhere('id', $v->json('id'));
     expect($hoy['salida_at'])->not->toBeNull();
     enDemo(personaDemo('docente'), 'GET', '/porteria/visitas')->assertForbidden();
+});
+
+it('una salida pedida y nunca respondida vence al pasar su día: sale de «por autorizar» y ya no se autoriza ni se anula', function () {
+    $f = familiaS26();
+    $s = enDemo($f['familia'], 'POST', '/familia/salidas', ['alumno_id' => $f['alumno'], 'fecha' => now()->toDateString(), 'hora' => '11:30', 'motivo' => 'Cita médica'])->assertCreated();
+    $id = $s->json('id');
+    $director = personaDemo('director');
+    expect(collect(enDemo($director, 'GET', '/porteria/anticipadas?estado=solicitada')->assertOk()->json('data'))->pluck('id'))->toContain($id);
+    try {
+        Carbon::setTestNow(now()->addDay());
+        expect(collect(enDemo($director, 'GET', '/porteria/anticipadas?estado=solicitada')->assertOk()->json('data'))->pluck('id'))->not->toContain($id);
+        expect(collect(enDemo($f['familia'], 'GET', '/familia/salidas')->assertOk()->json('data'))->firstWhere('id', $id)['estado'])->toBe('vencida');
+        enDemo($director, 'POST', "/porteria/anticipadas/{$id}/decision", ['decision' => 'autorizar'])->assertUnprocessable()->assertJsonValidationErrors('estado');
+        enDemo($f['familia'], 'POST', "/familia/salidas/{$id}/anulacion")->assertUnprocessable();
+        expect(dueno()->table('por_salidas')->where('id', $id)->value('estado'))->toBe('solicitada');
+    } finally {
+        Carbon::setTestNow();
+    }
 });
