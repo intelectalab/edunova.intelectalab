@@ -110,6 +110,8 @@ class _IngresoState extends ConsumerState<Ingreso> with Envio {
             ),
             MensajeError(error),
             BotonGrande(titulo: 'Ingresar', cargando: enviando, alPulsar: listo ? _ingresar : null),
+            if (ref.watch(sesionProvider.select((e) => e.huellaPendiente)))
+              BotonBorde(titulo: 'Entrar con huella', icono: Icons.fingerprint, alPulsar: () => ref.read(sesionProvider.notifier).entrarConHuella()),
             TextButton(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Recuperar(usuario: _usuario.text.trim()))),
               child: const Text('¿Olvidaste tu contraseña?'),

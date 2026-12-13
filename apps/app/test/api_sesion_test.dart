@@ -151,7 +151,14 @@ void main() {
       addTearDown(c.dispose);
       await c.read(sesionProvider.notifier).listo;
       expect(c.read(sesionProvider).fase, Fase.ingreso);
+      expect(c.read(sesionProvider).huellaPendiente, isTrue);
       expect(srv.pedidos, isEmpty);
+
+      // Desde el ingreso puede volver a intentarlo: con la huella confirmada retoma la sesión guardada.
+      tel.huellaAcepta = true;
+      await c.read(sesionProvider.notifier).entrarConHuella();
+      expect(c.read(sesionProvider).fase, Fase.inicio);
+      expect(c.read(sesionProvider).huellaPendiente, isFalse);
     });
 
     test('el segundo factor se verifica antes de entrar', () async {

@@ -23,7 +23,14 @@ final clienteProvider = Provider<Cliente>((ref) => Cliente(apiUrl, ref.watch(cre
 enum Fase { cargando, ingreso, dosPasos, configurarDosPasos, sinColegio, elegirColegio, inicio }
 
 class EstadoApp {
-  const EstadoApp({this.fase = Fase.cargando, this.sesion, this.biometriaDisponible = false, this.biometriaActiva = false, this.refresco = 0});
+  const EstadoApp({
+    this.fase = Fase.cargando,
+    this.sesion,
+    this.biometriaDisponible = false,
+    this.biometriaActiva = false,
+    this.refresco = 0,
+    this.huellaPendiente = false,
+  });
 
   final Fase fase;
   final EstadoSesion? sesion;
@@ -33,14 +40,26 @@ class EstadoApp {
   /// Sube cada vez que la app vuelve al frente: las pantallas vuelven a pedir sus datos.
   final int refresco;
 
+  /// Hay una sesión guardada que espera la huella (la persona canceló al abrir): el ingreso ofrece reintentar.
+  final bool huellaPendiente;
+
   Colegio? get colegio => sesion?.colegioActivo;
 
-  EstadoApp copiar({Fase? fase, EstadoSesion? sesion, bool? biometriaDisponible, bool? biometriaActiva, int? refresco, bool sinSesion = false}) => EstadoApp(
+  EstadoApp copiar({
+    Fase? fase,
+    EstadoSesion? sesion,
+    bool? biometriaDisponible,
+    bool? biometriaActiva,
+    int? refresco,
+    bool? huellaPendiente,
+    bool sinSesion = false,
+  }) => EstadoApp(
     fase: fase ?? this.fase,
     sesion: sinSesion ? null : sesion ?? this.sesion,
     biometriaDisponible: biometriaDisponible ?? this.biometriaDisponible,
     biometriaActiva: biometriaActiva ?? this.biometriaActiva,
     refresco: refresco ?? this.refresco,
+    huellaPendiente: huellaPendiente ?? this.huellaPendiente,
   );
 }
 
@@ -73,13 +92,33 @@ class SesionNotifier extends Notifier<EstadoApp> {
     final guardada = await _disp.leerSesion();
     final disponible = await _disp.biometriaDisponible();
     state = state.copiar(biometriaDisponible: disponible, biometriaActiva: guardada.biometria && disponible);
-    if (guardada.token == null || (state.biometriaActiva && !await _disp.confirmarConBiometria())) {
+    if (guardada.token == null) {
       state = state.copiar(fase: Fase.ingreso);
       return;
     }
+    if (state.biometriaActiva && !await _disp.confirmarConBiometria()) {
+      state = state.copiar(fase: Fase.ingreso, huellaPendiente: true);
+      return;
+    }
+    await _retomar(guardada.token!, guardada.colegio);
+  }
+
+  /// Desde el ingreso, después de cancelar la huella al abrir: la vuelve a pedir y retoma la sesión guardada.
+  Future<void> entrarConHuella() async {
+    final guardada = await _disp.leerSesion();
+    if (guardada.token == null) {
+      state = state.copiar(huellaPendiente: false);
+      return;
+    }
+    if (!await _disp.confirmarConBiometria()) return;
+    await _retomar(guardada.token!, guardada.colegio);
+  }
+
+  Future<void> _retomar(String token, int? colegio) async {
+    state = state.copiar(huellaPendiente: false);
     _cred
-      ..token = guardada.token
-      ..colegio = guardada.colegio;
+      ..token = token
+      ..colegio = colegio;
     try {
       await _aplicar(_recordar(await _api.pedirMapa('/auth/yo')));
     } on ErrorApi catch (e) {
@@ -116,7 +155,7 @@ class SesionNotifier extends Notifier<EstadoApp> {
     _cred.colegio = e.colegioActivo?.id;
     final token = _cred.token;
     if (token != null) await _disp.guardarSesion(token, _cred.colegio);
-    state = state.copiar(sesion: e, fase: _faseDe[siguientePaso(e)]);
+    state = state.copiar(sesion: e, fase: _faseDe[siguientePaso(e)], huellaPendiente: false);
   }
 
   Future<void> ingresar(String usuario, String clave) async {
