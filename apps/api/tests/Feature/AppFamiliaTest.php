@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modulos\SEG\Services\AlmacenArchivos;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -149,5 +150,19 @@ it('el alumno con cuenta propia se ve a sí mismo y sin módulo de notas no hay 
         enDemo($f['padre'], 'GET', "/familia/asistencia?alumno_id={$f['hijo']}")->assertForbidden();
     } finally {
         $db->table('suscripcion_modulos')->where('suscripcion_id', $sus)->where('modulo_id', $cal)->update(['activo' => true]);
+    }
+});
+
+it('el inicio de la familia dice si hoy hay clases: un sábado sin registro no es «aún no marca»', function () {
+    $f = familiaApp();
+    $anio = dueno()->table('matriculas as m')->join('anios_escolares as a', 'a.id', '=', 'm.anio_escolar_id')->where('m.alumno_id', $f['hijo'])->first(['a.fecha_inicio']);
+    $lunes = Carbon::parse($anio->fecha_inicio)->addWeek()->startOfWeek()->setTime(10, 0);
+    try {
+        Carbon::setTestNow($lunes);
+        expect(enDemo($f['padre'], 'GET', '/app/familia')->assertOk()->json('hijos.0.asistencia.dia_de_clases'))->toBeTrue();
+        Carbon::setTestNow($lunes->copy()->addDays(5));
+        expect(enDemo($f['padre'], 'GET', '/app/familia')->assertOk()->json('hijos.0.asistencia.dia_de_clases'))->toBeFalse();
+    } finally {
+        Carbon::setTestNow();
     }
 });

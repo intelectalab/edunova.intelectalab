@@ -121,7 +121,7 @@ it('EDUN-125 / 126 / 127 / 134 / 141 · tareas: el alumno entrega desde el celul
     postAula($alumno, "/aula/cursos/{$c}/tareas/{$tid}/entrega", ['texto' => 'otra'])->assertUnprocessable();
 
     $hijos = collect(enDemo($a['madre'], 'GET', '/aula/familia/tareas')->assertOk()->json('data'))->firstWhere('id', $tid);
-    expect($hijos['estado'])->toBe('revisada')->and($hijos['nota'])->toBe('A');
+    expect($hijos['estado'])->toBe('revisada')->and($hijos['nota'])->toBe('A')->and($hijos['comentario'])->toBe('Muy bien');
 
     // Tarea vencida que no acepta tardías.
     $t2 = postAula($a['docente'], "/aula/cursos/{$c}/tareas", ['aula_unidad_id' => $u, 'titulo' => 'Vencida', 'instrucciones' => 'Hazla ya', 'vence_at' => now()->subHour()->toIso8601String(), 'acepta_tardias' => 0, 'publicar' => 1])->json('id');

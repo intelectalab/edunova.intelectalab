@@ -74,7 +74,7 @@ class _InicioFamiliaState extends ConsumerState<InicioFamilia> with Envio {
 
   Widget _asistencia(TemaApp tema, Hijo hijo) {
     final c = tema.c;
-    final a = estadoAsistencia(hijo.asistenciaHoy);
+    final a = estadoAsistencia(hijo.asistenciaHoy, diaDeClases: hijo.diaDeClases);
     final hoy = hijo.asistenciaHoy;
     final porcentaje = hijo.porcentajeMes;
     // Como el kit: el estado en una ficha y, si ya marcó, la hora y dónde se registró en dos recuadros.

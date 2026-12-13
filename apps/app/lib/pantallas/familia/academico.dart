@@ -527,6 +527,8 @@ class TareasHijo extends ConsumerWidget {
                         'Vence ${fechaLarga('${t['vence_at']}')} · ${t['estado'] == 'revisada' ? 'nota ${t['nota']}' : _estadoTarea[t['estado']] ?? t['estado']}',
                         style: tema.f(14, color: t['estado'] == 'vencida' ? colorTono(tema, Tono.mal) : c.suave),
                       ),
+                      if ('${t['comentario'] ?? ''}'.trim().isNotEmpty)
+                        Text('Comentario de su docente: ${t['comentario']}', style: tema.f(14).copyWith(height: 1.4)),
                     ],
                   ),
               ],

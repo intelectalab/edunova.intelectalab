@@ -213,10 +213,13 @@ class InicioFamilia
         $registro = DB::table('asistencias')->where('alumno_id', $alumnoId)->where('fecha', $hoy)->whereNull('horario_sesion_id')
             ->orderBy('id')->first(['estado', 'hora_registro', 'origen']);
         $mes = Asistencia::resumen($alumnoId, now()->startOfMonth()->toDateString(), $hoy);
+        // Sin registro un sábado, domingo o feriado no es que «aún no marca»: ese día no hay clases.
+        $seccion = DB::table('matriculas')->where('alumno_id', $alumnoId)->where('estado', 'matriculado')->orderByDesc('id')->value('seccion_id');
 
         return [
             'hoy' => $registro ? ['estado' => $registro->estado, 'hora' => $registro->hora_registro ? substr((string) $registro->hora_registro, 0, 5) : null, 'origen' => $registro->origen] : null,
             'porcentaje_mes' => self::porcentaje($mes),
+            'dia_de_clases' => $seccion ? app(DiaDeClases::class)->deSeccion($hoy, (int) $seccion) : true,
         ];
     }
 
