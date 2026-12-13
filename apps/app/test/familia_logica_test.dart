@@ -112,8 +112,13 @@ void main() {
         (inicio: '09:00', fin: '09:20', area: null, docente: null, ambiente: null, recreo: true),
       ]);
       expect(h.dias, {1: 'Lunes', 2: 'Martes'});
-      expect(diaInicialHorario(DateTime(2026, 11, 22)), 1); // domingo → lunes
-      expect(diaInicialHorario(DateTime(2026, 11, 20)), 5);
+      // Un día sin clases no muestra recreos sueltos.
+      expect(clasesDelDia(h, 6), isEmpty);
+      final semana = [1, 2, 3, 4, 5];
+      expect(diaInicialHorario(semana, DateTime(2026, 11, 22)), 1); // domingo → lunes
+      expect(diaInicialHorario(semana, DateTime(2026, 11, 21)), 1); // sábado sin clases → lunes
+      expect(diaInicialHorario(semana, DateTime(2026, 11, 20)), 5);
+      expect(diaInicialHorario([1, 3], DateTime(2026, 11, 17)), 3); // martes sin clases → miércoles
     });
 
     test('lee el resumen aunque los montos lleguen como texto', () {
