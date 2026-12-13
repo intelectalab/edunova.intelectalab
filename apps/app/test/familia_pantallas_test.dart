@@ -248,6 +248,25 @@ void main() {
     expect(srv.pedidos.where((p) => p.path.endsWith('/familia/comunicados/301')).single.data, {'confirmar': false});
   });
 
+  testWidgets('la biblioteca avisa cuando la búsqueda no encuentra libros', (t) async {
+    final srv = servidor({
+      'GET /auth/yo': (_) => (200, sesion(activo: colegio(modulos: ['PAG', 'CAL', 'COM', 'POR', 'BIB']))),
+      'GET /biblioteca/mia': (_) => (200, {'prestamos': <Object>[], 'reservas': <Object>[], 'digitales': <Object>[]}),
+      'GET /biblioteca/catalogo': (_) => (200, {'data': <Object>[]}),
+    });
+    await abrir(t, srv);
+    await t.scrollUntilVisible(find.text('Biblioteca'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Biblioteca'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Biblioteca'));
+    await esperar(t);
+    await t.enterText(find.byType(TextFormField), 'el');
+    await t.pump();
+    await t.tap(find.byTooltip('Buscar'));
+    await esperar(t);
+    expect(find.text('No encontramos libros con «el».'), findsOneWidget);
+  });
+
   testWidgets('pide una salida anticipada desde Recojo y salidas', (t) async {
     final srv = servidor({
       'GET /familia/autorizados': (_) => (200, {'data': <Object>[]}),
