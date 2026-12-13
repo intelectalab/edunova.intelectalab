@@ -466,7 +466,6 @@ class _RegistrarConductaState extends ConsumerState<RegistrarConducta> with Envi
               Campo(etiqueta: _tipo == 'merito' ? '¿Qué hizo bien?' : '¿Qué ocurrió?', valor: _detalle, lineas: 4, alCambiar: (v) => _detalle = v),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: c.acento,
                 value: _avisar,
                 title: Text('Avisar a la familia', style: tema.f(16)),
                 onChanged: (v) => setState(() => _avisar = v),
