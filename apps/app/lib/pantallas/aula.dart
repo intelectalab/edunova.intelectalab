@@ -167,7 +167,10 @@ class _AulaCursosState extends ConsumerState<AulaCursos> with Envio {
         _accesibilidad(tema),
         // El error (contenido bloqueado, cuestionario sin preguntas) va arriba, donde se ve.
         if (error != null) MensajeError(error),
-        if (curso['avance'] != null)
+        // Sin unidades no hay avance que mostrar: se dice que el curso aún no tiene contenido.
+        if (lista(curso['unidades']).isEmpty)
+          const Vacio('Tu docente aún no publicó contenido en este curso.')
+        else if (curso['avance'] != null)
           Text('Tu avance: ${curso['avance']} %${continuar != null ? ' · sigue con «${continuar['titulo']}»' : ''}', style: tema.f(15)),
         if (_lectura != null) ...[
           Text('${_lectura!['titulo']}', style: tema.f(17, peso: FontWeight.w700)),
