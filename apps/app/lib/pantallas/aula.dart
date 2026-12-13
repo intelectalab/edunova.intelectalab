@@ -226,6 +226,9 @@ class _AulaCursosState extends ConsumerState<AulaCursos> with Envio {
             'Tarea: ${x['titulo']} · ${plazo('${x['vence_at']}')}${x['entrega'] is Map ? (mapa(x['entrega'])['nota'] != null ? ' · nota ${mapa(x['entrega'])['nota']}' : ' · entregada') : ''}',
             style: tema.f(15),
           ),
+          // La devolución de la docente va junto a la nota.
+          if (mapa(x['entrega'])['nota'] != null && '${mapa(x['entrega'])['comentario'] ?? ''}'.trim().isNotEmpty)
+            Text('Comentario de tu docente: ${mapa(x['entrega'])['comentario']}', style: tema.f(14).copyWith(height: 1.4)),
           // Las instrucciones se ven antes de abrir la entrega (con la entrega abierta ya están en el formulario).
           if ('${x['instrucciones'] ?? ''}'.trim().isNotEmpty && _tarea?['id'] != x['id'])
             Text(

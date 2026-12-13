@@ -198,6 +198,7 @@ class Hijo {
     this.tieneAsistencia = false,
     this.origenAsistencia,
     this.porcentajeMes,
+    this.diaDeClases = true,
     this.notasRecientes = const [],
     this.libreta,
     this.tareasPendientes = 0,
@@ -222,6 +223,7 @@ class Hijo {
       asistenciaHoy: hoy == null ? null : (estado: '${hoy['estado'] ?? ''}', hora: hoy['hora'] as String?),
       origenAsistencia: hoy?['origen'] as String?,
       porcentajeMes: asistencia?['porcentaje_mes'] == null ? null : numero(asistencia!['porcentaje_mes']),
+      diaDeClases: asistencia?['dia_de_clases'] != false,
       notasRecientes: lista(j['notas_recientes']).map(NotaReciente.desde).toList(),
       libreta: libreta == null ? null : (id: entero(libreta['id']) ?? 0, periodo: '${libreta['periodo'] ?? ''}'),
       tareasPendientes: entero(j['tareas_pendientes']) ?? 0,
@@ -246,6 +248,9 @@ class Hijo {
   /// Cómo se registró hoy: «qr» (carné en la puerta), «movil», «web» u «offline» (lista del docente).
   final String? origenAsistencia;
   final double? porcentajeMes;
+
+  /// Hoy hay clases (sábado, domingo, feriado o fuera del año escolar: no).
+  final bool diaDeClases;
   final List<NotaReciente> notasRecientes;
   final ({int id, String periodo})? libreta;
   final int tareasPendientes;
@@ -283,8 +288,9 @@ Estado estadoPension(Pension? p, [String? hoy]) {
   return (texto: 'Al día', tono: Tono.bien);
 }
 
-/// Asistencia de hoy en palabras. Sin registro: aún no marca (o no hay clases).
-({String texto, String detalle, Tono tono}) estadoAsistencia(AsistenciaHoy? hoy) {
+/// Asistencia de hoy en palabras. Sin registro: aún no marca, salvo que hoy no haya clases.
+({String texto, String detalle, Tono tono}) estadoAsistencia(AsistenciaHoy? hoy, {bool diaDeClases = true}) {
+  if (hoy == null && !diaDeClases) return (texto: 'Sin clases', detalle: 'Hoy no hay clases.', tono: Tono.neutro);
   if (hoy == null) return (texto: 'Sin registro', detalle: 'Aún no marca su ingreso hoy.', tono: Tono.neutro);
   final hora = hoy.hora != null ? '${hoy.hora} h' : '';
   return switch (hoy.estado) {

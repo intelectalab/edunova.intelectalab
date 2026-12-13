@@ -27,6 +27,8 @@ void main() {
       expect(estadoAsistencia((estado: 'T', hora: '08:05')).tono, Tono.atencion);
       expect(estadoAsistencia((estado: 'F', hora: null)).texto, 'Falta');
       expect(estadoAsistencia(null).texto, 'Sin registro');
+      expect(estadoAsistencia(null, diaDeClases: false), (texto: 'Sin clases', detalle: 'Hoy no hay clases.', tono: Tono.neutro));
+      expect(estadoAsistencia((estado: 'P', hora: null), diaDeClases: false).texto, 'Presente');
     });
 
     test('colorea las notas literales y vigesimales', () {
@@ -146,6 +148,7 @@ void main() {
       expect(h.pension!.proximo!.saldo, 350);
       expect(h.tieneAsistencia, isTrue);
       expect(h.asistenciaHoy, isNull);
+      expect(h.diaDeClases, isTrue);
       expect(h.porcentajeMes, 96);
       expect(h.notasRecientes.single.valor, 'AD');
       expect(r.comunicadosSinLeer, 3);

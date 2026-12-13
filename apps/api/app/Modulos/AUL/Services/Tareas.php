@@ -187,11 +187,11 @@ class Tareas
             ->get(['t.id', 't.titulo', 't.vence_at', 't.acepta_tardias', 'ac.id as curso_id', 'ac.titulo as curso', 'c.seccion_id'])
             ->flatMap(function ($t) use ($secciones) {
                 return $secciones->where('seccion_id', $t->seccion_id)->map(function ($h) use ($t) {
-                    $e = DB::table('aula_entregas')->where('aula_tarea_id', $t->id)->where('alumno_id', $h->alumno_id)->first(['entregado_at', 'tardia', 'nota', 'revisado_at']);
+                    $e = DB::table('aula_entregas')->where('aula_tarea_id', $t->id)->where('alumno_id', $h->alumno_id)->first(['entregado_at', 'tardia', 'nota', 'comentario', 'revisado_at']);
 
                     return ['id' => (int) $t->id, 'titulo' => $t->titulo, 'curso' => $t->curso, 'curso_id' => (int) $t->curso_id, 'vence_at' => $t->vence_at, 'alumno_id' => (int) $h->alumno_id, 'alumno' => $h->nombres,
                         'estado' => $e ? ($e->revisado_at ? 'revisada' : 'entregada') : (Carbon::parse($t->vence_at)->isPast() ? 'vencida' : 'pendiente'),
-                        'tardia' => (bool) ($e?->tardia), 'nota' => $e?->nota];
+                        'tardia' => (bool) ($e?->tardia), 'nota' => $e?->nota, 'comentario' => $e?->revisado_at ? $e->comentario : null];
                 });
             })->values()->all();
     }
