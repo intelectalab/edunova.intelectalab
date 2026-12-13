@@ -145,7 +145,7 @@ class _AulaCursosState extends ConsumerState<AulaCursos> with Envio {
                           ],
                         ),
                       ),
-                      if ((entero(x['pendientes']) ?? 0) > 0) Insignia('${x['pendientes']} pendiente(s)', Tono.atencion),
+                      if ((entero(x['pendientes']) ?? 0) > 0) Insignia(pendientes(entero(x['pendientes'])!), Tono.atencion),
                       Icon(Icons.chevron_right, color: tema.c.suave),
                     ],
                   ),
@@ -226,6 +226,14 @@ class _AulaCursosState extends ConsumerState<AulaCursos> with Envio {
             'Tarea: ${x['titulo']} · ${plazo('${x['vence_at']}')}${x['entrega'] is Map ? (mapa(x['entrega'])['nota'] != null ? ' · nota ${mapa(x['entrega'])['nota']}' : ' · entregada') : ''}',
             style: tema.f(15),
           ),
+          // Las instrucciones se ven antes de abrir la entrega (con la entrega abierta ya están en el formulario).
+          if ('${x['instrucciones'] ?? ''}'.trim().isNotEmpty && _tarea?['id'] != x['id'])
+            Text(
+              '${x['instrucciones']}',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: tema.f(14, color: c.suave).copyWith(height: 1.4),
+            ),
           if (mapa(x['entrega'])['nota'] == null)
             BotonBorde(
               titulo: x['entrega'] is Map ? 'Volver a entregar' : 'Entregar',
@@ -389,6 +397,15 @@ class _EntregaTareaState extends ConsumerState<_EntregaTarea> with Envio {
   var _texto = '';
   XFile? _foto;
 
+  @override
+  void initState() {
+    super.initState();
+    // El formulario se abre al pie del curso: se lleva a la vista para que se note que «Entregar» respondió.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 300), alignment: 0.1);
+    });
+  }
+
   Future<void> _elegir({required bool camara}) async {
     try {
       final f = await tomarFoto(camara: camara);
@@ -429,23 +446,33 @@ class _EntregaTareaState extends ConsumerState<_EntregaTarea> with Envio {
         if (_foto != null) Text('✓ Foto adjunta: ${_foto!.name}', style: tema.f(14, color: colorTono(tema, Tono.bien))),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: BotonGrande(
-            titulo: 'Entregar',
-            icono: Icons.upload,
-            cargando: enviando,
-            alPulsar: _texto.trim().isEmpty && _foto == null
-                ? null
-                : () => ejecutar(() async {
-                    final datos = FormData.fromMap({
-                      if (_texto.trim().isNotEmpty) 'texto': _texto.trim(),
-                      if (_foto != null) 'archivo': await MultipartFile.fromFile(_foto!.path, filename: _foto!.name),
-                    });
-                    await ref.read(clienteProvider).pedir(widget.ruta, metodo: 'POST', cuerpo: datos);
-                    widget.alTerminar();
-                  }),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: BotonBorde(titulo: 'Cancelar', color: tema.c.suave, alPulsar: widget.alCancelar),
+              ),
+              Expanded(
+                flex: 2,
+                child: BotonGrande(
+                  titulo: 'Entregar',
+                  icono: Icons.upload,
+                  cargando: enviando,
+                  alPulsar: _texto.trim().isEmpty && _foto == null
+                      ? null
+                      : () => ejecutar(() async {
+                          final datos = FormData.fromMap({
+                            if (_texto.trim().isNotEmpty) 'texto': _texto.trim(),
+                            if (_foto != null) 'archivo': await MultipartFile.fromFile(_foto!.path, filename: _foto!.name),
+                          });
+                          await ref.read(clienteProvider).pedir(widget.ruta, metodo: 'POST', cuerpo: datos);
+                          widget.alTerminar();
+                        }),
+                ),
+              ),
+            ],
           ),
         ),
-        BotonBorde(titulo: 'Cancelar', color: tema.c.suave, alPulsar: widget.alCancelar),
         if (error != null) MensajeError(error),
       ],
     );

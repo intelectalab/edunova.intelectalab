@@ -31,6 +31,9 @@ int claseEnCurso(List<({String inicio, String fin})> clases, [DateTime? ahora]) 
   return clases.indexWhere((c) => actual >= _minutos(c.inicio) && actual < _minutos(c.fin));
 }
 
+/// «1 pendiente», «3 pendientes».
+String pendientes(int n) => n == 1 ? '1 pendiente' : '$n pendientes';
+
 /// Texto del plazo de una tarea («vence hoy 18:00», «venció»).
 String plazo(String venceIso, [DateTime? ahora]) {
   final a = ahora ?? DateTime.now();

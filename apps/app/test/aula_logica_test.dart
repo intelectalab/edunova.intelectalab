@@ -76,6 +76,11 @@ void main() {
       );
     });
 
+    test('cuenta los pendientes en singular y plural', () {
+      expect(pendientes(1), '1 pendiente');
+      expect(pendientes(3), '3 pendientes');
+    });
+
     test('describe el plazo de la tarea', () {
       final ahora = DateTime(2027, 4, 5, 10);
       expect(plazo(DateTime(2027, 4, 5, 18).toUtc().toIso8601String(), ahora), 'vence hoy 18:00');
