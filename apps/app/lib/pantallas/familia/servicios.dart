@@ -42,7 +42,6 @@ class ServicioFamilia extends ConsumerWidget {
             ClaveServicio.tramites => const Tramites(),
             ClaveServicio.biblioteca => const Biblioteca(),
           },
-          const Vacio('Si no ves información aquí, el colegio aún no la ha registrado.'),
         ],
       ),
     );
@@ -273,10 +272,17 @@ class Comedor extends ConsumerWidget {
     final c = tema.c;
     return Consulta(
       '/familia/comedor',
-      alFallar: (_) => const SizedBox.shrink(),
+      alFallar: MensajeError.new,
       contenido: (datos) {
         final menu = lista(mapa(datos)['menu']);
-        if (menu.isEmpty) return const SizedBox.shrink();
+        if (menu.isEmpty) {
+          return const Hoja(
+            children: [
+              TituloHoja(icono: Icons.restaurant_outlined, titulo: 'Menú del comedor'),
+              Vacio('El colegio aún no publicó el menú de esta semana.'),
+            ],
+          );
+        }
         return Hoja(
           children: [
             const TituloHoja(icono: Icons.restaurant_outlined, titulo: 'Menú del comedor'),
@@ -651,9 +657,18 @@ class _AutorizacionesState extends ConsumerState<Autorizaciones> with Envio {
     final tema = ref.watch(temaProvider);
     final c = tema.c;
     final api = ref.read(clienteProvider);
-    final auts = lista(mapa(ref.watch(consultaProvider(_autorizaciones)).value)['data']);
-    final docs = lista(mapa(ref.watch(consultaProvider(_documentos)).value)['data']);
-    if (auts.isEmpty && docs.isEmpty) return const SizedBox.shrink();
+    final consultaAuts = ref.watch(consultaProvider(_autorizaciones));
+    final consultaDocs = ref.watch(consultaProvider(_documentos));
+    final auts = lista(mapa(consultaAuts.value)['data']);
+    final docs = lista(mapa(consultaDocs.value)['data']);
+    if (auts.isEmpty && docs.isEmpty) {
+      return Hoja(
+        children: [
+          const TituloHoja(icono: Icons.assignment_turned_in_outlined, titulo: 'Autorizaciones y documentos'),
+          Vacio(consultaAuts.isLoading || consultaDocs.isLoading ? 'Cargando…' : 'No tienes autorizaciones ni documentos por firmar.'),
+        ],
+      );
+    }
     final (:pendientes, :resueltas) = separarPendientes(auts, (a) => '${a['estado']}');
     Future<void> firmar(Json a, {required bool acepta}) => ejecutar(() async {
       await api.pedir('$_autorizaciones/${a['id']}/firma', metodo: 'POST', cuerpo: {'alumno_id': a['alumno_id'], 'acepta': acepta});
@@ -774,9 +789,19 @@ class _TramitesState extends ConsumerState<Tramites> with Envio {
     final c = tema.c;
     final api = ref.read(clienteProvider);
     final hijos = _hijos(ref);
-    final tipos = lista(mapa(ref.watch(consultaProvider('$_ruta/tipos')).value)['data']);
-    final tramites = lista(mapa(ref.watch(consultaProvider(_ruta)).value)['data']);
-    if (hijos.isEmpty || (tipos.isEmpty && tramites.isEmpty)) return const SizedBox.shrink();
+    final consultaTipos = ref.watch(consultaProvider('$_ruta/tipos'));
+    final consultaTramites = ref.watch(consultaProvider(_ruta));
+    final tipos = lista(mapa(consultaTipos.value)['data']);
+    final tramites = lista(mapa(consultaTramites.value)['data']);
+    if (hijos.isEmpty) return const SizedBox.shrink();
+    if (tipos.isEmpty && tramites.isEmpty) {
+      return Hoja(
+        children: [
+          const TituloHoja(icono: Icons.description_outlined, titulo: 'Trámites'),
+          Vacio(consultaTipos.isLoading || consultaTramites.isLoading ? 'Cargando…' : 'El colegio aún no habilitó trámites en línea.'),
+        ],
+      );
+    }
     final alumno = _alumno ?? ref.watch(hijoProvider)?.id ?? hijos.first.$1;
     final requisitos = [
       for (final r in lista(_tipo?['requisitos'])) (id: entero(r['id'])!, descripcion: '${r['descripcion']}', obligatorio: r['obligatorio'] == true),
