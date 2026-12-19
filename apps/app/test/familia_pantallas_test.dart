@@ -187,6 +187,65 @@ void main() {
     expect(abiertos.single.toString(), 'https://pagos.prueba/orden/1');
   });
 
+  testWidgets('sin pasarela en el colegio muestra la deuda pero no ofrece pagar en línea', (t) async {
+    final cargo = {
+      'id': 501,
+      'descripcion': 'Pensión de noviembre',
+      'vencimiento': '2026-11-30',
+      'emision': '2026-11-01',
+      'saldo': 350,
+      'pagado': 0,
+      'estado': 'pendiente',
+      'vencido': false,
+    };
+    final cuota = {'numero': 1, 'vencimiento': '2026-12-30', 'monto': 100, 'pagado': 0, 'estado': 'pendiente'};
+    final srv = servidor({
+      'GET /familia/estado-cuenta': (_) => (
+        200,
+        {
+          'en_linea': false,
+          'hijos': [
+            {
+              'alumno_id': 7,
+              'alumno': 'Valeria Quispe',
+              'deuda_vencida': 0,
+              'por_vencer': 350,
+              'proximo': null,
+              'cargos': [cargo],
+            },
+          ],
+          'comprobantes': <Object>[],
+        },
+      ),
+      'GET /familia/convenios': (_) => (
+        200,
+        {
+          'en_linea': false,
+          'data': [
+            {
+              'id': 3,
+              'numero': 'CV-1',
+              'estado': 'vigente',
+              'pagado': 0,
+              'saldo': 100,
+              'cuotas': [cuota],
+            },
+          ],
+        },
+      ),
+    });
+    await abrir(t, srv);
+    await t.tap(find.text('Pagos'));
+    await esperar(t);
+    expect(find.textContaining('Paga como te indica el colegio'), findsOneWidget);
+    await t.tap(find.text('Pensión de noviembre'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(find.textContaining('en línea'), findsNothing);
+    expect(find.text('Mis convenios'), findsOneWidget);
+    expect(find.textContaining('Pagar cuota'), findsNothing);
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNothing);
+  });
+
   testWidgets('el récord del mes abre Académico en la asistencia con el calendario', (t) async {
     final srv = servidor({
       'GET /familia/asistencia': (_) => (

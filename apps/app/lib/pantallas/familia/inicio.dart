@@ -404,7 +404,10 @@ class TarjetaPension extends ConsumerWidget {
             'Deuda vencida: ${soles(pension.deudaVencida)}',
             style: tema.f(14, peso: FontWeight.w600, color: colorTono(tema, Tono.mal)),
           ),
-        BotonGrande(titulo: 'Pagar en línea', icono: Icons.credit_card, alPulsar: alPagar),
+        if (pension.enLinea)
+          BotonGrande(titulo: 'Pagar en línea', icono: Icons.credit_card, alPulsar: alPagar)
+        else
+          BotonBorde(titulo: 'Ver estado de cuenta', icono: Icons.account_balance_wallet_outlined, alPulsar: alPagar),
       ],
     );
   }

@@ -21,7 +21,7 @@ export function MisPagos() {
 
   return (
     <>
-      <Titulo migas={`${colegio.nombre} · Familia`} titulo="Mis pagos" descripcion="Cuotas emitidas por pagar y tus comprobantes. Pagas el monto exacto: la comisión de la pasarela la asume el colegio." />
+      <Titulo migas={`${colegio.nombre} · Familia`} titulo="Mis pagos" descripcion={`Cuotas emitidas por pagar y tus comprobantes.${datos?.en_linea ? ' Pagas el monto exacto: la comisión de la pasarela la asume el colegio.' : ''}`} />
       <Aviso tipo="error">{error ?? accion.error}</Aviso>
       {datos && (
         <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'minmax(0, 1fr)' }}>

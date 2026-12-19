@@ -29,7 +29,10 @@ class CobranzaController
 
         return response()->json([
             'cajas' => $this->caja->cajas(), 'sesion' => $sesion ? $this->caja->resumen((int) $sesion->id) : null,
-            'medios' => Cobros::MEDIOS, 'tipos' => ['03' => 'Boleta', '01' => 'Factura'],
+            'medios' => Cobros::MEDIOS,
+            // Sin facturación electrónica conectada, la boleta se emite fuera y aquí se anota su número.
+            'tipos' => $this->comprobantes->disponible() ? ['03' => 'Boleta', '01' => 'Factura'] : [Caja::EXTERNO => 'Emitido fuera de Edunova'],
+            'externos' => $this->caja->cobrosExternos(),
         ]);
     }
 
@@ -62,12 +65,23 @@ class CobranzaController
             'cargos' => ['required', 'array', 'min:1', 'max:30'], 'cargos.*.id' => ['required', 'integer', 'distinct'], 'cargos.*.monto' => ['required', 'numeric', 'gt:0'],
             'medios' => ['required', 'array', 'min:1', 'max:5'], 'medios.*.medio' => ['required', Rule::in(array_keys(Cobros::MEDIOS))],
             'medios.*.monto' => ['required', 'numeric', 'gt:0'], 'medios.*.referencia' => ['nullable', 'string', 'max:80'],
-            'apoderado_id' => ['nullable', 'integer'], 'tipo_comprobante' => ['required', Rule::in(['01', '03'])],
+            'apoderado_id' => ['nullable', 'integer'], 'tipo_comprobante' => ['required', Rule::in(['01', '03', Caja::EXTERNO])],
+            'numero_externo' => ['nullable', 'required_if:tipo_comprobante,'.Caja::EXTERNO, 'string', 'min:3', 'max:40'],
             'cliente.numero_doc' => ['nullable', 'string', 'max:15'], 'cliente.nombre' => ['nullable', 'string', 'max:200'], 'cliente.email' => ['nullable', 'email', 'max:150'],
-        ], ['cargos.required' => 'Elige al menos un cargo.', 'medios.required' => 'Indica cómo paga.']);
-        $r = $this->caja->cobrar((int) $request->user()->id, $d['cargos'], $d['medios'], $d['apoderado_id'] ?? null, $d['tipo_comprobante'], $d['cliente'] ?? ['numero_doc' => '', 'nombre' => '']);
+        ], ['cargos.required' => 'Elige al menos un cargo.', 'medios.required' => 'Indica cómo paga.',
+            'numero_externo.required_if' => 'Escribe el número de la boleta o factura que emitiste.', 'numero_externo.min' => 'Escribe el número completo, por ejemplo EB01-123.']);
+        $r = $this->caja->cobrar((int) $request->user()->id, $d['cargos'], $d['medios'], $d['apoderado_id'] ?? null, $d['tipo_comprobante'], $d['cliente'] ?? ['numero_doc' => '', 'nombre' => ''], $d['numero_externo'] ?? null);
 
-        return response()->json($r + ['comprobante' => collect($this->comprobantes->listar([]))->firstWhere('id', $r['comprobante_id'])], 201);
+        return response()->json($r + ['comprobante' => $r['comprobante_id'] ? collect($this->comprobantes->listar([]))->firstWhere('id', $r['comprobante_id']) : null], 201);
+    }
+
+    /** Anula un cobro cuyo comprobante se emitió fuera de Edunova. */
+    public function anularExterno(Request $request, int $pago): JsonResponse
+    {
+        $d = $request->validate(['motivo' => ['required', 'string', 'min:5', 'max:200']], ['motivo.required' => 'Escribe el motivo.', 'motivo.min' => 'Explica el motivo (al menos 5 caracteres).']);
+        $this->caja->anularExterno($pago, $d['motivo'], (int) $request->user()->id);
+
+        return response()->json(['externos' => $this->caja->cobrosExternos()]);
     }
 
     public function cerrar(Request $request): JsonResponse
@@ -173,7 +187,7 @@ class CobranzaController
     public function misPagos(Request $request): JsonResponse
     {
         $hijos = FamiliaController::alumnosDe((int) $request->user()->id);
-        $cuenta = $this->enLinea->cuentaActiva();
+        $cuenta = $this->enLinea->disponible() ? $this->enLinea->cuentaActiva() : null;
         $apoderado = DB::table('apoderados')->where('user_id', $request->user()->id)->pluck('id');
         $comprobantes = DB::table('comprobantes as c')->join('pagos as p', 'p.id', '=', 'c.pago_id')
             ->where(fn ($q) => $q->whereIn('p.apoderado_id', $apoderado)->orWhereIn('p.id', DB::table('pago_aplicaciones as pa')->join('cargos as g', 'g.id', '=', 'pa.cargo_id')->whereIn('g.alumno_id', $hijos)->select('pa.pago_id')))
@@ -236,7 +250,7 @@ class CobranzaController
             ];
         })->values();
 
-        return response()->json(['hijos' => $porHijo, 'comprobantes' => $comprobantes]);
+        return response()->json(['hijos' => $porHijo, 'comprobantes' => $comprobantes, 'en_linea' => $this->enLinea->disponible()]);
     }
 
     public function miComprobante(Request $request, int $comprobante, AlmacenArchivos $almacen): JsonResponse

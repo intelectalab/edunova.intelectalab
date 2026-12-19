@@ -373,6 +373,7 @@ Route::middleware(['auth:sanctum', 'colegio'])->group(function () {
         Route::post('/pagos/caja/abrir', [CobranzaController::class, 'abrir'])->middleware('permiso:pag.caja.abrir');
         Route::get('/pagos/caja/buscar', [CobranzaController::class, 'buscar'])->middleware('permiso:pag.pagos.registrar');
         Route::post('/pagos/caja/cobros', [CobranzaController::class, 'cobrar'])->middleware(['permiso:pag.pagos.registrar', 'throttle:60,1']);
+        Route::post('/pagos/caja/externos/{pago}/anulacion', [CobranzaController::class, 'anularExterno'])->whereNumber('pago')->middleware('permiso:pag.comprobantes.anular');
         Route::post('/pagos/caja/cerrar', [CobranzaController::class, 'cerrar'])->middleware('permiso:pag.caja.cerrar');
         Route::get('/pagos/caja/sesiones/{sesion}/pdf', [CobranzaController::class, 'reporteCaja'])->whereNumber('sesion')->middleware('permiso:pag.caja.ver|pag.caja.cerrar');
 

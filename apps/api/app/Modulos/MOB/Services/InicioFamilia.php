@@ -8,6 +8,7 @@ use App\Modulos\AUL\Services\Tareas;
 use App\Modulos\CAL\Services\Asistencia;
 use App\Modulos\COM\Services\Comunicados;
 use App\Modulos\PAG\Services\Cobros;
+use App\Modulos\PAG\Services\PagosEnLinea;
 use App\Modulos\PLA\Services\ModulosColegio;
 use App\Modulos\SEG\Http\Controllers\FamiliaController;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,7 @@ class InicioFamilia
         private Comunicados $comunicados,
         private Tareas $tareas,
         private Horarios $horarios,
+        private PagosEnLinea $enLinea,
     ) {}
 
     public function resumen(User $usuario): array
@@ -202,6 +204,7 @@ class InicioFamilia
         $proximo = $pendientes->first();
 
         return [
+            'en_linea' => $this->enLinea->disponible(),
             'deuda_vencida' => round((float) $pendientes->where('vencimiento', '<', $hoy)->sum('saldo'), 2),
             'proximo' => $proximo ? ['id' => (int) $proximo->id, 'descripcion' => $proximo->descripcion, 'vencimiento' => (string) $proximo->vencimiento,
                 'saldo' => (float) $proximo->saldo, 'vencido' => $proximo->vencimiento < $hoy] : null,

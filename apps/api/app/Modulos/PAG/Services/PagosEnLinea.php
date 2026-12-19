@@ -114,6 +114,14 @@ class PagosEnLinea
     }
 
     /** Medios que la familia puede usar (cuenta predeterminada activa). */
+    /** Si la familia puede pagar en línea: cuenta activa del colegio y conector de esa pasarela. */
+    public function disponible(): bool
+    {
+        $c = $this->cuentaActiva();
+
+        return $c && (config('services.pasarela.simular') || isset(config('services.pasarela.adaptadores')[$c->proveedor]));
+    }
+
     public function cuentaActiva(): ?object
     {
         return DB::table('pasarela_cuentas')->where('predeterminada', true)->where('estado', 'activa')->first();

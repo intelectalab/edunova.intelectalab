@@ -16,14 +16,17 @@ type Resumen = {
   anulados: number;
   efectivo_esperado: number;
 };
-type EstadoCaja = { cajas: { id: number; nombre: string; sesion_id: number | null; abierta_por_nombre: string | null }[]; sesion: Resumen | null; medios: Record<string, string>; tipos: Record<string, string> };
+type EstadoCaja = { cajas: { id: number; nombre: string; sesion_id: number | null; abierta_por_nombre: string | null }[]; sesion: Resumen | null; medios: Record<string, string>; tipos: Record<string, string>; externos: Externo[] };
+type Externo = { id: number; fecha: string; monto: number; estado: string; numero: string; motivo: string | null; caja: string; alumnos: string | null };
 type Medio = { medio: string; monto: number; referencia: string };
 
 function Abrir({ datos, alAbrir }: { datos: EstadoCaja; alAbrir: () => void }) {
   const { pedir, estado } = useSesion();
   const accion = useAccion();
   const libres = datos.cajas.filter((c) => !c.sesion_id);
-  const [caja, setCaja] = useState<number | ''>(libres[0]?.id ?? '');
+  const [elegida, setCaja] = useState<number | ''>('');
+  // Si no se eligió (o la lista cambió al crear una), vale la primera libre: la misma que muestra la lista.
+  const caja = libres.some((c) => c.id === elegida) ? elegida : (libres[0]?.id ?? '');
   const [monto, setMonto] = useState(0);
   const [nueva, setNueva] = useState('');
   const crear = puede(estado!.colegio_activo!, 'pag.conceptos.editar');
@@ -61,7 +64,10 @@ function Cobrar({ datos, alCobrar }: { datos: EstadoCaja; alCobrar: (m: string) 
   const [alumno, setAlumno] = useState<AlumnoCaja | null>(null);
   const [montos, setMontos] = useState<Record<number, number>>({});
   const [medios, setMedios] = useState<Medio[]>([{ medio: 'efectivo', monto: 0, referencia: '' }]);
-  const [tipo, setTipo] = useState('03');
+  const [tipo, setTipo] = useState(Object.keys(datos.tipos)[0] ?? '03');
+  // Sin facturación electrónica conectada, la boleta se emite fuera y aquí se anota su número.
+  const externo = tipo === 'externo';
+  const [numeroExterno, setNumeroExterno] = useState('');
   const [apoderado, setApoderado] = useState<number | ''>('');
   const [cliente, setCliente] = useState({ numero_doc: '', nombre: '', email: '' });
   const total = Math.round(Object.values(montos).reduce((a, b) => a + (b || 0), 0) * 100) / 100;
@@ -134,30 +140,36 @@ function Cobrar({ datos, alCobrar }: { datos: EstadoCaja; alCobrar: (m: string) 
           <button type="button" className="boton boton-chico boton-borde" onClick={() => setMedios([...medios, { medio: 'yape', monto: Math.max(0, Math.round((total - sumaMedios) * 100) / 100), referencia: '' }])}>+ Otro medio</button>
           {Math.abs(sumaMedios - total) > 0.001 && total > 0 && <Aviso tipo="ambar">Los medios suman {soles(sumaMedios)}; faltan {soles(total - sumaMedios)}.</Aviso>}
           <h3>Comprobante</h3>
+          {externo && <p className="ayuda">Emite la boleta o factura donde el colegio lo hace hoy y anota aquí su número.</p>}
           <div className="campos">
-            <Campo etiqueta="Tipo"><select value={tipo} onChange={(e) => setTipo(e.target.value)}>{Object.entries(datos.tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Campo>
+            {externo
+              ? <Campo etiqueta="Número de boleta o factura"><input value={numeroExterno} maxLength={40} placeholder="EB01-123" onChange={(e) => setNumeroExterno(e.target.value)} /></Campo>
+              : <Campo etiqueta="Tipo"><select value={tipo} onChange={(e) => setTipo(e.target.value)}>{Object.entries(datos.tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Campo>}
             <Campo etiqueta="Apoderado que paga">
               <select value={apoderado} onChange={(e) => { const p = alumno.apoderados.find((x) => x.id === Number(e.target.value)); setApoderado(p?.id ?? ''); if (p) setCliente({ numero_doc: p.numero_documento, nombre: `${p.nombres} ${p.apellidos}`, email: p.email ?? '' }); }}>
                 <option value="">Otra persona</option>
                 {alumno.apoderados.map((p) => <option key={p.id} value={p.id}>{p.nombres} {p.apellidos}</option>)}
               </select>
             </Campo>
+            {!externo && <>
             <Campo etiqueta={tipo === '01' ? 'RUC' : 'DNI o documento'}><input value={cliente.numero_doc} onChange={(e) => setCliente({ ...cliente, numero_doc: e.target.value })} /></Campo>
             <Campo etiqueta={tipo === '01' ? 'Razón social' : 'Nombre'}><input value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></Campo>
             <Campo etiqueta="Correo (envía la boleta)"><input type="email" value={cliente.email} onChange={(e) => setCliente({ ...cliente, email: e.target.value })} /></Campo>
+            </>}
           </div>
           <Aviso tipo="error">{accion.error}</Aviso>
           <div className="acciones">
-            <button type="button" className="boton" disabled={accion.enviando || total <= 0 || Math.abs(sumaMedios - total) > 0.001}
+            <button type="button" className="boton" disabled={accion.enviando || total <= 0 || Math.abs(sumaMedios - total) > 0.001 || (externo && numeroExterno.trim().length < 3)}
               onClick={() => accion.ejecutar(async () => {
-                const r = await pedir<{ comprobante: { serie: string; numero: number; estado_sunat: string } }>('/pagos/caja/cobros', {
+                const r = await pedir<{ comprobante: { serie: string; numero: number; estado_sunat: string } | null }>('/pagos/caja/cobros', {
                   metodo: 'POST',
-                  cuerpo: { cargos: Object.entries(montos).map(([id, monto]) => ({ id: Number(id), monto })), medios: medios.filter((m) => m.monto > 0), apoderado_id: apoderado || null, tipo_comprobante: tipo, cliente: { ...cliente, email: cliente.email || null } },
+                  cuerpo: { cargos: Object.entries(montos).map(([id, monto]) => ({ id: Number(id), monto })), medios: medios.filter((m) => m.monto > 0), apoderado_id: apoderado || null, tipo_comprobante: tipo, ...(externo ? { numero_externo: numeroExterno.trim() } : { cliente: { ...cliente, email: cliente.email || null } }) },
                 });
                 setAlumno(null);
                 setQ('');
                 setMedios([{ medio: 'efectivo', monto: 0, referencia: '' }]);
-                alCobrar(`Cobro registrado. Comprobante ${r.comprobante.serie}-${r.comprobante.numero} (${r.comprobante.estado_sunat}).`);
+                setNumeroExterno('');
+                alCobrar(r.comprobante ? `Cobro registrado. Comprobante ${r.comprobante.serie}-${r.comprobante.numero} (${r.comprobante.estado_sunat}).` : `Cobro registrado con el comprobante ${numeroExterno.trim().toUpperCase()}.`);
               })}>
               {accion.enviando ? 'Cobrando…' : `Cobrar ${soles(total)}`}
             </button>
@@ -204,6 +216,48 @@ function Cerrar({ r, alCerrar }: { r: Resumen; alCerrar: (sesion: number) => voi
   );
 }
 
+/** Cobros con la boleta emitida fuera de Edunova: revisarlos y anular los que se registraron mal. */
+function Externos({ filas, alAnular }: { filas: Externo[]; alAnular: () => void }) {
+  const { pedir, estado } = useSesion();
+  const accion = useAccion();
+  const [elegido, setElegido] = useState<Externo | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const anular = puede(estado!.colegio_activo!, 'pag.comprobantes.anular');
+  return (
+    <div className="tarjeta">
+      <h2>Cobros con comprobante externo</h2>
+      <div className="tabla-caja">
+        <table className="tabla">
+          <thead><tr><th>Comprobante</th><th>Alumno</th><th>Fecha</th><th>Monto</th><th /></tr></thead>
+          <tbody>
+            {filas.map((p) => (
+              <tr key={p.id}>
+                <td><b>{p.numero}</b><br /><small className="ayuda">{p.caja}</small></td><td>{p.alumnos}</td><td>{fechaHora(p.fecha)}</td><td>{soles(p.monto)}</td>
+                <td>{p.estado === 'anulado' ? <span className="insignia insignia-gris" title={p.motivo ?? undefined}>Anulado</span>
+                  : anular && <button type="button" className="boton boton-chico boton-borde" onClick={() => { setMotivo(''); setElegido(p); }}>Anular</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {elegido && (
+        <Dialogo titulo={`Anular el cobro ${elegido.numero}`} alCerrar={() => setElegido(null)}>
+          <p>La deuda de {soles(elegido.monto)} vuelve a quedar pendiente. La boleta se anula aparte, donde se emitió.</p>
+          <Campo etiqueta="Motivo" ancho><input value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} /></Campo>
+          <Aviso tipo="error">{accion.error}</Aviso>
+          <div className="acciones">
+            <button type="button" className="boton" disabled={accion.enviando || motivo.trim().length < 5} onClick={() => accion.ejecutar(async () => {
+              await pedir(`/pagos/caja/externos/${elegido.id}/anulacion`, { metodo: 'POST', cuerpo: { motivo: motivo.trim() } });
+              setElegido(null);
+              alAnular();
+            })}>Anular cobro</button>
+          </div>
+        </Dialogo>
+      )}
+    </div>
+  );
+}
+
 /** EDUN-75 / EDUN-76 · PAG-05 Caja: abrir, cobrar y cerrar con arqueo. */
 export function Caja() {
   const { pedir, estado, token } = useSesion();
@@ -238,6 +292,7 @@ export function Caja() {
           {puede(colegio, 'pag.pagos.registrar') && <Cobrar datos={datos} alCobrar={(m) => { accion.setOk(m); recargar(); }} />}
         </div>
       )}
+      {datos && datos.externos.length > 0 && <Externos filas={datos.externos} alAnular={() => { accion.setOk('Cobro anulado: la deuda volvió a quedar pendiente.'); recargar(); }} />}
       {cerrando && r && (
         <Dialogo titulo={`Cerrar ${r.sesion.caja}`} alCerrar={() => setCerrando(false)}>
           <Cerrar r={r} alCerrar={(s) => { setCerrando(false); accion.setOk('Caja cerrada.'); abrirPdf(s); recargar(); }} />

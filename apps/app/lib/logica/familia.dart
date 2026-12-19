@@ -120,12 +120,19 @@ class Proximo {
 }
 
 class Pension {
-  const Pension({this.deudaVencida = 0, this.proximo});
+  const Pension({this.deudaVencida = 0, this.proximo, this.enLinea = true});
 
-  factory Pension.desde(Json j) => Pension(deudaVencida: numero(j['deuda_vencida']), proximo: j['proximo'] is Map ? Proximo.desde(mapa(j['proximo'])) : null);
+  factory Pension.desde(Json j) => Pension(
+    deudaVencida: numero(j['deuda_vencida']),
+    proximo: j['proximo'] is Map ? Proximo.desde(mapa(j['proximo'])) : null,
+    enLinea: j['en_linea'] != false,
+  );
 
   final double deudaVencida;
   final Proximo? proximo;
+
+  /// El colegio tiene una pasarela que funciona; si no, se paga en el colegio y aquí solo se ve la deuda.
+  final bool enLinea;
 }
 
 typedef AsistenciaHoy = ({String estado, String? hora});
