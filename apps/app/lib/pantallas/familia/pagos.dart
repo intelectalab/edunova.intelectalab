@@ -18,7 +18,6 @@ class PagosFamilia extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = ref.watch(temaProvider);
     final hijo = ref.watch(hijoProvider);
     final modulos = ref.watch(sesionProvider).colegio?.modulos;
     return Pantalla(
@@ -29,10 +28,6 @@ class PagosFamilia extends ConsumerWidget {
         Hoja(
           children: [
             const TituloHoja(icono: Icons.account_balance_wallet_outlined, titulo: 'Estado de cuenta'),
-            Text(
-              'Marca los cargos que quieres pagar. El pago en línea se confirma al instante y la boleta llega aquí.',
-              style: tema.f(14, color: tema.c.suave),
-            ),
             EstadoCuenta(key: ValueKey(hijo?.id), alumnoId: hijo?.id),
           ],
         ),
@@ -71,10 +66,18 @@ class _EstadoCuentaState extends ConsumerState<EstadoCuenta> with Envio {
         final cargos = [for (final h in hijos) ...lista(h['cargos'])];
         final total = cargos.where((k) => _elegidos.contains(entero(k['id']))).fold<double>(0, (s, k) => s + numero(k['saldo']));
         final comprobantes = lista(j['comprobantes']);
+        // Sin pasarela en el colegio, los cargos se ven pero no se marcan: se paga en el colegio.
+        final enLinea = j['en_linea'] != false;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
+            Text(
+              enLinea
+                  ? 'Marca los cargos que quieres pagar. El pago en línea se confirma al instante y la boleta llega aquí.'
+                  : 'Paga como te indica el colegio. Cuando registren tu pago, aparecerá aquí.',
+              style: tema.f(14, color: c.suave),
+            ),
             for (final h in hijos) ...[
               Text('${h['alumno']}', style: tema.f(17, peso: FontWeight.w700)),
               Text(
@@ -94,8 +97,9 @@ class _EstadoCuentaState extends ConsumerState<EstadoCuenta> with Envio {
                     final marcado = _elegidos.contains(id);
                     final vencido = k['vencido'] == true;
                     return Semantics(
-                      checked: marcado,
-                      label: 'Pagar ${k['descripcion']}, ${soles(numero(k['saldo']))}',
+                      checked: enLinea ? marcado : null,
+                      label:
+                          '${enLinea ? 'Pagar ' : ''}${k['descripcion']}, ${vencido ? 'venció' : 'vence'} ${fechaLarga('${k['vencimiento']}')}, ${soles(numero(k['saldo']))}',
                       excludeSemantics: true,
                       child: Material(
                         color: marcado ? c.acento.withAlpha(0x1A) : c.acento.withAlpha(0x0A),
@@ -105,13 +109,13 @@ class _EstadoCuentaState extends ConsumerState<EstadoCuenta> with Envio {
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
-                          onTap: () => setState(() => marcado ? _elegidos.remove(id) : _elegidos.add(id)),
+                          onTap: enLinea ? () => setState(() => marcado ? _elegidos.remove(id) : _elegidos.add(id)) : null,
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(
                               spacing: 10,
                               children: [
-                                Icon(marcado ? Icons.check_box : Icons.check_box_outline_blank, color: marcado ? c.acento : c.suave),
+                                if (enLinea) Icon(marcado ? Icons.check_box : Icons.check_box_outline_blank, color: marcado ? c.acento : c.suave),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,7 +143,7 @@ class _EstadoCuentaState extends ConsumerState<EstadoCuenta> with Envio {
               for (final k in lista(h['cargos']).where((k) => k['estado'] == 'pagado').toList().reversed.take(3).toList().reversed)
                 Text('✓ ${k['descripcion']} pagado', style: tema.f(14, color: c.suave)),
             ],
-            if (_elegidos.isNotEmpty)
+            if (enLinea && _elegidos.isNotEmpty)
               BotonGrande(
                 titulo: 'Pagar ${soles(total)} en línea',
                 icono: Icons.credit_card,
@@ -217,7 +221,7 @@ class _ConveniosState extends ConsumerState<Convenios> with Envio {
                     ref.invalidate(consultaProvider(_ruta));
                   }),
                 ),
-              if (k['estado'] == 'vigente')
+              if (k['estado'] == 'vigente' && mapa(datos)['en_linea'] != false)
                 if (lista(k['cuotas']).where((q) => q['estado'] != 'pagada').firstOrNull case final q?)
                   BotonGrande(
                     titulo: 'Pagar cuota ${q['numero']} (${soles(numero(q['monto']) - numero(q['pagado']))})',
@@ -261,6 +265,7 @@ class _TiendaState extends ConsumerState<Tienda> with Envio {
       silencioso: true,
       contenido: (datos) {
         final productos = lista(mapa(datos)['productos']);
+        final enLinea = mapa(datos)['en_linea'] != false;
         if (productos.isEmpty) return const SizedBox.shrink();
         final total = totalCarrito({for (final p in productos) entero(p['id'])!: numero(p['precio'])}, _carrito);
         Future<void> comprar(String forma) => ejecutar(() async {
@@ -290,7 +295,7 @@ class _TiendaState extends ConsumerState<Tienda> with Envio {
             else ...[
               for (final p in productos) _producto(tema, p),
               Text('Total ${soles(total)}', style: tema.f(16, peso: FontWeight.w700)),
-              BotonGrande(titulo: 'Pagar ahora (Yape o tarjeta)', cargando: enviando, alPulsar: total > 0 ? () => comprar('inmediato') : null),
+              if (enLinea) BotonGrande(titulo: 'Pagar ahora (Yape o tarjeta)', cargando: enviando, alPulsar: total > 0 ? () => comprar('inmediato') : null),
               BotonBorde(titulo: 'Con la pensión (cargo aparte)', alPulsar: total > 0 && !enviando ? () => comprar('con_pension') : null),
             ],
             if (_mensaje != null) Text(_mensaje!, style: tema.f(14, color: c.suave)),

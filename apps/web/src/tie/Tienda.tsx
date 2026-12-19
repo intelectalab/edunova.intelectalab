@@ -230,10 +230,12 @@ function Reportes() {
 export function TiendaFamilia() {
   const { pedir, estado } = useSesion();
   const colegio = estado!.colegio_activo!;
-  const { datos, error, recargar } = useCarga(() => pedir<{ productos: Producto[]; listas: Lista[]; pedidos: Pedido[]; aviso: string }>('/tienda/familia'));
+  const { datos, error, recargar } = useCarga(() => pedir<{ productos: Producto[]; listas: Lista[]; pedidos: Pedido[]; aviso: string; en_linea: boolean }>('/tienda/familia'));
   const familia = useCarga(() => pedir<{ hijos: { id: number; nombres: string }[] }>('/me/familia'));
   const [carrito, setCarrito] = useState<Record<number, number>>({});
-  const [forma, setForma] = useState<'inmediato' | 'con_pension'>('inmediato');
+  const [elegida, setForma] = useState<'inmediato' | 'con_pension'>('inmediato');
+  // Sin pasarela, la compra solo va como cargo aparte.
+  const forma = datos?.en_linea ? elegida : 'con_pension';
   const accion = useAccion();
   const hijo = familia.datos?.hijos[0]?.id;
   const total = Object.entries(carrito).reduce((s, [id, n]) => s + (datos?.productos.find((p) => p.id === Number(id))?.precio ?? 0) * n, 0);
@@ -247,7 +249,7 @@ export function TiendaFamilia() {
         <table className="tabla"><tbody>{datos.productos.map((p) => <tr key={p.id}><td>{p.nombre}</td><td>{soles(p.precio)}</td><td>{(p.categoria === 'pack' ? p.disponible : p.stock) > 0 ? <input aria-label={`Cantidad de ${p.nombre}`} type="number" min={0} max={20} value={carrito[p.id] ?? 0} onChange={(e) => setCarrito({ ...carrito, [p.id]: Number(e.target.value) })} style={{ width: 70 }} /> : 'Agotado'}</td></tr>)}</tbody></table>
         <div className="filtros">
           <b>Total {soles(total)}</b>
-          <Campo etiqueta="Pago"><select value={forma} onChange={(e) => setForma(e.target.value as typeof forma)}><option value="inmediato">Pagar ahora (Yape o tarjeta)</option><option value="con_pension">Con la pensión (cargo aparte)</option></select></Campo>
+          <Campo etiqueta="Pago"><select value={forma} onChange={(e) => setForma(e.target.value as typeof forma)}>{datos.en_linea && <option value="inmediato">Pagar ahora (Yape o tarjeta)</option>}<option value="con_pension">Con la pensión (cargo aparte)</option></select></Campo>
           <button type="button" className="boton" disabled={!total || !hijo || accion.enviando} onClick={() => accion.ejecutar(async () => {
             const items = Object.entries(carrito).filter(([, n]) => n > 0).map(([id, n]) => ({ producto_id: Number(id), cantidad: n }));
             const r = await pedir<{ id: number; numero: string; estado: string }>('/tienda/familia/pedidos', { metodo: 'POST', cuerpo: { alumno_id: hijo, forma_pago: forma, items } });
@@ -258,7 +260,7 @@ export function TiendaFamilia() {
         </div>
         <p className="ayuda">El pedido reserva los productos 48 horas. Se recoge en secretaría.</p>
       </div>}
-      {datos && datos.pedidos.length > 0 && <div className="tarjeta"><h2>Mis pedidos</h2><ul className="lista-simple">{datos.pedidos.map((p) => <li key={p.id}>{p.numero} · {soles(p.total)} · <span className={`insignia ${ESTADO[p.estado]}`}>{p.estado}</span>{p.estado === 'pendiente' && <> <button type="button" className="enlace" onClick={() => accion.ejecutar(async () => window.location.assign((await pedir<{ url: string }>(`/tienda/familia/pedidos/${p.id}/pago`, { metodo: 'POST' })).url))}>Pagar</button></>}</li>)}</ul></div>}
+      {datos && datos.pedidos.length > 0 && <div className="tarjeta"><h2>Mis pedidos</h2><ul className="lista-simple">{datos.pedidos.map((p) => <li key={p.id}>{p.numero} · {soles(p.total)} · <span className={`insignia ${ESTADO[p.estado]}`}>{p.estado}</span>{p.estado === 'pendiente' && datos.en_linea && <> <button type="button" className="enlace" onClick={() => accion.ejecutar(async () => window.location.assign((await pedir<{ url: string }>(`/tienda/familia/pedidos/${p.id}/pago`, { metodo: 'POST' })).url))}>Pagar</button></>}</li>)}</ul></div>}
     </>
   );
 }

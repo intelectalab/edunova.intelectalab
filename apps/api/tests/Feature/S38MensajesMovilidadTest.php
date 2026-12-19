@@ -44,7 +44,7 @@ function escenarioS38(): array
     $docente = personaDemo('docente');
     $pTutor = $personal($tutor, 'Tutora');
     $pDocente = $personal($docente, 'Profe');
-    $seccion = $db->table('secciones')->insertGetId(['institucion_id' => $inst, 'anio_escolar_id' => $anio, 'grado_id' => $grado, 'nombre' => 'S'.random_int(100, 999), 'tutor_personal_id' => $pTutor]);
+    $seccion = $db->table('secciones')->insertGetId(['institucion_id' => $inst, 'anio_escolar_id' => $anio, 'grado_id' => $grado, 'nombre' => 'S'.substr(uniqid(), -6), 'tutor_personal_id' => $pTutor]);
     $areas = $db->table('areas_curriculares')->where('nivel', 'secundaria')->orderBy('orden')->limit(3)->pluck('id', 'nombre');
     [$a1, $a2, $a3] = $areas->values()->all();
     $db->table('cargas_docentes')->insert([

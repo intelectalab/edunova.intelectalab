@@ -83,11 +83,11 @@ class FinanzasController
 
     // ── EDUN-87 · La familia
 
-    public function misConvenios(Request $request): JsonResponse
+    public function misConvenios(Request $request, PagosEnLinea $enLinea): JsonResponse
     {
         $apoderados = $this->convenios->familiaDe((int) $request->user()->id);
 
-        return response()->json(['data' => $apoderados->flatMap(fn ($a) => $this->convenios->listar((int) $a))->values()]);
+        return response()->json(['data' => $apoderados->flatMap(fn ($a) => $this->convenios->listar((int) $a))->values(), 'en_linea' => $enLinea->disponible()]);
     }
 
     private function convenioPropio(Request $request, int $convenio): object

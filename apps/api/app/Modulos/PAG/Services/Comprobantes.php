@@ -47,6 +47,14 @@ class Comprobantes
         return app($clase);
     }
 
+    /** Si el colegio puede emitir comprobantes desde Edunova: proveedor predeterminado activo y con conector. */
+    public function disponible(): bool
+    {
+        $p = $this->proveedores->predeterminado();
+
+        return $p && (config('services.facturacion.simular') || isset(config('services.facturacion.adaptadores')[$p->proveedor]));
+    }
+
     /**
      * Crea el comprobante del pago y lo deja en cola para enviarlo.
      *

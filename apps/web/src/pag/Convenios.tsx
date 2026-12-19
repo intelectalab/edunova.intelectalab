@@ -122,12 +122,12 @@ export function Convenios() {
 export function MisConvenios() {
   const { pedir, estado } = useSesion();
   const colegio = estado!.colegio_activo!;
-  const { datos, error, recargar } = useCarga(() => pedir<{ data: Convenio[] }>('/familia/convenios'));
+  const { datos, error, recargar } = useCarga(() => pedir<{ data: Convenio[]; en_linea: boolean }>('/familia/convenios'));
   const accion = useAccion();
   const [acepto, setAcepto] = useState<Record<number, boolean>>({});
   return (
     <>
-      <Titulo migas={`${colegio.nombre} · Familia`} titulo="Mis convenios" descripcion="Tus cuotas, lo pagado y el saldo. Puedes pagar cada cuota en línea." />
+      <Titulo migas={`${colegio.nombre} · Familia`} titulo="Mis convenios" descripcion={`Tus cuotas, lo pagado y el saldo.${datos ? (datos.en_linea ? ' Puedes pagar cada cuota en línea.' : ' Paga cada cuota en el colegio.') : ''}`} />
       <Aviso tipo="error">{error ?? accion.error}</Aviso>
       {datos?.data.length === 0 && <p className="vacio">No tienes convenios.</p>}
       <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
@@ -143,7 +143,7 @@ export function MisConvenios() {
               </>
             )}
             {c.estado === 'borrador' && c.firmado_at && <p className="ayuda">Firmado: falta la aprobación de dirección.</p>}
-            {c.estado === 'vigente' && (() => {
+            {c.estado === 'vigente' && datos.en_linea && (() => {
               const proxima = c.cuotas.find((q) => q.estado !== 'pagada');
               return proxima && (
                 <div className="acciones"><button type="button" className="boton" disabled={accion.enviando} onClick={() => accion.ejecutar(async () => {

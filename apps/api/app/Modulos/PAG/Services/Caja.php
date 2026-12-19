@@ -19,6 +19,11 @@ use Illuminate\Validation\ValidationException;
  */
 class Caja
 {
+    /** Cobro cuyo comprobante se emitió fuera de Edunova (colegio sin facturación electrónica conectada). */
+    public const EXTERNO = 'externo';
+
+    private const PREFIJO_EXTERNO = 'Externo ';
+
     public function __construct(private Auditoria $auditoria, private Cobros $cobros, private Comprobantes $comprobantes) {}
 
     public function cajas(): array
@@ -80,20 +85,50 @@ class Caja
      * @param  list<array{id: int, monto: float}>  $cargos
      * @param  list<array{medio: string, monto: float, referencia?: string|null}>  $medios
      * @param  array{tipo_doc?: string, numero_doc: string, nombre: string, email?: string|null}  $cliente
-     * @return array{pago_id: int, comprobante_id: int}
+     * @param  string|null  $numeroExterno  número del comprobante emitido fuera de Edunova (tipo «externo»)
+     * @return array{pago_id: int, comprobante_id: int|null}
      */
-    public function cobrar(int $usuarioId, array $cargos, array $medios, ?int $apoderadoId, string $tipoComprobante, array $cliente): array
+    public function cobrar(int $usuarioId, array $cargos, array $medios, ?int $apoderadoId, string $tipoComprobante, array $cliente, ?string $numeroExterno = null): array
     {
+        if ($tipoComprobante === self::EXTERNO && $this->comprobantes->disponible()) {
+            throw ValidationException::withMessages(['tipo_comprobante' => ['El colegio emite sus comprobantes desde Edunova: elige boleta o factura.']]);
+        }
         $sesion = $this->sesionAbierta($usuarioId);
         if (! $sesion) {
             throw ValidationException::withMessages(['caja' => ['Abre una caja antes de cobrar.']]);
         }
 
-        return DB::transaction(function () use ($sesion, $usuarioId, $cargos, $medios, $apoderadoId, $tipoComprobante, $cliente) {
-            $pago = $this->cobros->registrar($cargos, $medios, ['caja_sesion_id' => $sesion->id, 'apoderado_id' => $apoderadoId], $usuarioId);
+        return DB::transaction(function () use ($sesion, $usuarioId, $cargos, $medios, $apoderadoId, $tipoComprobante, $cliente, $numeroExterno) {
+            $externo = $tipoComprobante === self::EXTERNO;
+            $pago = $this->cobros->registrar($cargos, $medios, ['caja_sesion_id' => $sesion->id, 'apoderado_id' => $apoderadoId,
+                'referencia' => $externo ? self::PREFIJO_EXTERNO.mb_strtoupper(trim((string) $numeroExterno)) : null], $usuarioId);
+            if ($externo) {
+                return ['pago_id' => $pago, 'comprobante_id' => null];
+            }
             $comprobante = $this->comprobantes->emitirParaPago($pago, $tipoComprobante, $cliente);
 
             return ['pago_id' => $pago, 'comprobante_id' => $comprobante];
+        });
+    }
+
+    /** Últimos cobros con comprobante emitido fuera de Edunova, para revisarlos o anularlos. */
+    public function cobrosExternos(): array
+    {
+        return DB::table('pagos as p')->leftJoin('caja_sesiones as s', 's.id', '=', 'p.caja_sesion_id')->leftJoin('cajas as c', 'c.id', '=', 's.caja_id')
+            ->where('p.referencia', 'like', self::PREFIJO_EXTERNO.'%')->whereNotNull('p.caja_sesion_id')->orderByDesc('p.id')->limit(50)
+            ->get(['p.id', 'p.fecha', 'p.monto', 'p.estado', 'p.referencia', 'p.motivo_anulacion', 'c.nombre as caja',
+                DB::raw("(select string_agg(distinct a.apellido_paterno || ' ' || a.nombres, ', ') from pago_aplicaciones pa join cargos g on g.id = pa.cargo_id join alumnos a on a.id = g.alumno_id where pa.pago_id = p.id) as alumnos")])
+            ->map(fn ($p) => ['id' => (int) $p->id, 'fecha' => $p->fecha, 'monto' => (float) $p->monto, 'estado' => $p->estado, 'numero' => mb_substr($p->referencia, mb_strlen(self::PREFIJO_EXTERNO)),
+                'motivo' => $p->motivo_anulacion, 'caja' => $p->caja, 'alumnos' => $p->alumnos])->all();
+    }
+
+    /** Anula un cobro con comprobante externo (la boleta se anula aparte, donde se emitió) y la deuda vuelve. */
+    public function anularExterno(int $pagoId, string $motivo, int $usuarioId): void
+    {
+        DB::transaction(function () use ($pagoId, $motivo, $usuarioId) {
+            $p = DB::table('pagos')->lockForUpdate()->find($pagoId);
+            abort_if(! $p || $p->caja_sesion_id === null || ! str_starts_with((string) $p->referencia, self::PREFIJO_EXTERNO), 404);
+            $this->cobros->anular($pagoId, $motivo, $usuarioId);
         });
     }
 

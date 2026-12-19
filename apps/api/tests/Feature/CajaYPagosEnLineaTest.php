@@ -199,3 +199,55 @@ it('el director conecta la pasarela en pruebas y la familia paga en línea; el w
     enDemo($director, 'POST', "/pagos/conciliacion/{$t2->id}/excedente", ['nota' => 'Devuelto otra vez'])->assertUnprocessable();
     expect(dueno()->table('pasarela_transacciones')->find($t2->id)->excedente_nota)->toBe('Devuelto por transferencia');
 });
+
+it('sin facturación electrónica la caja cobra anotando la boleta emitida fuera, y se puede anular', function () {
+    dueno()->table('proveedores_facturacion')->where('institucion_id', demoId())->update(['predeterminado' => false]);
+    $f = familiaConDeuda();
+    $t = cajeroConCajaAbierta();
+    expect(enDemo($t, 'GET', '/pagos/caja')->assertOk()->json('tipos'))->toBe(['externo' => 'Emitido fuera de Edunova']);
+
+    $cobro = ['cargos' => [['id' => $f['vencido'], 'monto' => 350]], 'medios' => [['medio' => 'efectivo', 'monto' => 350]], 'tipo_comprobante' => 'externo'];
+    enDemo($t, 'POST', '/pagos/caja/cobros', $cobro)->assertUnprocessable()->assertJsonValidationErrors('numero_externo');
+    $pago = enDemo($t, 'POST', '/pagos/caja/cobros', $cobro + ['numero_externo' => 'eb01-123'])->assertCreated()->assertJsonPath('comprobante', null)->json('pago_id');
+    expect(dueno()->table('cargos')->find($f['vencido'])->estado)->toBe('pagado')
+        ->and(dueno()->table('comprobantes')->where('pago_id', $pago)->exists())->toBeFalse();
+    $estado = enDemo($t, 'GET', '/pagos/caja')->assertOk();
+    expect($estado->json('sesion.efectivo_esperado'))->toEqual(450)
+        ->and($estado->json('externos.0'))->toMatchArray(['id' => $pago, 'numero' => 'EB01-123', 'estado' => 'valido']);
+
+    enDemo($t, 'POST', "/pagos/caja/externos/$pago/anulacion", [])->assertUnprocessable()->assertJsonValidationErrors('motivo');
+    enDemo($f['usuario'], 'POST', "/pagos/caja/externos/$pago/anulacion", ['motivo' => 'No corresponde'])->assertForbidden();
+    enDemo($t, 'POST', "/pagos/caja/externos/$pago/anulacion", ['motivo' => 'Alumno equivocado'])->assertOk()->assertJsonPath('externos.0.estado', 'anulado');
+    expect(dueno()->table('cargos')->find($f['vencido'])->estado)->toBe('pendiente');
+    enDemo($t, 'POST', "/pagos/caja/externos/$pago/anulacion", ['motivo' => 'Otra vez más'])->assertUnprocessable();
+});
+
+it('con facturación electrónica no se acepta una boleta externa, ni se anula por esa vía un pago con comprobante', function () {
+    $f = familiaConDeuda();
+    $t = cajeroConCajaAbierta();
+    $cobro = ['cargos' => [['id' => $f['vencido'], 'monto' => 350]], 'medios' => [['medio' => 'efectivo', 'monto' => 350]]];
+    enDemo($t, 'POST', '/pagos/caja/cobros', $cobro + ['tipo_comprobante' => 'externo', 'numero_externo' => 'EB01-9'])->assertUnprocessable()->assertJsonValidationErrors('tipo_comprobante');
+    $pago = enDemo($t, 'POST', '/pagos/caja/cobros', $cobro + ['tipo_comprobante' => '03', 'cliente' => ['numero_doc' => '45678912', 'nombre' => 'Rosa Caja']])->assertCreated()->json('pago_id');
+    enDemo($t, 'POST', "/pagos/caja/externos/$pago/anulacion", ['motivo' => 'Alumno equivocado'])->assertNotFound();
+});
+
+it('la familia solo ve pagos en línea si el colegio tiene una pasarela que funcione', function () {
+    $f = familiaConDeuda();
+    $db = dueno();
+    $db->table('pasarela_cuentas')->where('institucion_id', demoId())->update(['predeterminada' => false]);
+    expect(enDemo($f['usuario'], 'GET', '/familia/estado-cuenta')->assertOk()->json('en_linea'))->toBeFalse()
+        ->and(enDemo($f['usuario'], 'GET', '/familia/pagos')->assertOk()->json('en_linea'))->toBeNull()
+        ->and(enDemo($f['usuario'], 'GET', '/familia/convenios')->assertOk()->json('en_linea'))->toBeFalse()
+        ->and(enDemo($f['usuario'], 'GET', '/app/familia')->assertOk()->json('hijos.0.pension.en_linea'))->toBeFalse();
+
+    // La cuenta se carga y prueba como lo hace el director (queda activa y sirve a las demás pruebas).
+    $cuenta = $db->table('pasarela_cuentas')->where('institucion_id', demoId())->where('proveedor', 'culqi')->value('id');
+    $datos = ['proveedor' => 'culqi', 'ambiente' => 'pruebas', 'llave_secreta' => 'sk_test_x', 'medios' => ['yape']];
+    $id = enDemo(directorDemo(), $cuenta ? 'PUT' : 'POST', '/pagos/pasarela'.($cuenta ? "/$cuenta" : ''), $datos)->assertSuccessful()->json('id');
+    enDemo(directorDemo(), 'POST', "/pagos/pasarela/$id/prueba")->assertOk();
+    $db->table('pasarela_cuentas')->where('id', $id)->update(['predeterminada' => true]);
+    expect(enDemo($f['usuario'], 'GET', '/familia/estado-cuenta')->json('en_linea'))->toBeTrue();
+    // Con la cuenta cargada pero sin conector real (servidor de producción), tampoco se ofrece.
+    config(['services.pasarela.simular' => false]);
+    expect(enDemo($f['usuario'], 'GET', '/familia/estado-cuenta')->json('en_linea'))->toBeFalse();
+});

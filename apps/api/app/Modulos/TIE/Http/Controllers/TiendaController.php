@@ -98,7 +98,7 @@ class TiendaController
 
     // ─── Familia (la app)
 
-    public function catalogoFamilia(Request $request): JsonResponse
+    public function catalogoFamilia(Request $request, PagosEnLinea $pagos): JsonResponse
     {
         $hijos = FamiliaController::alumnosDe((int) $request->user()->id);
         // La lista de útiles del grado y del año de la matrícula de cada hijo.
@@ -108,7 +108,7 @@ class TiendaController
             ->filter(fn ($l) => $l['publicada_at'] && $matriculas->contains(fn ($m) => (int) $m->grado_id === (int) $l['grado_id'] && (int) $m->anio_escolar_id === (int) $anio)))->values();
 
         return response()->json(['productos' => $this->tienda->productos(true), 'listas' => $listas,
-            'pedidos' => $this->tienda->pedidos(null, $hijos), 'aviso' => 'Comprar en la tienda del colegio es opcional.']);
+            'pedidos' => $this->tienda->pedidos(null, $hijos), 'aviso' => 'Comprar en la tienda del colegio es opcional.', 'en_linea' => $pagos->disponible()]);
     }
 
     public function pedir(Request $request): JsonResponse
